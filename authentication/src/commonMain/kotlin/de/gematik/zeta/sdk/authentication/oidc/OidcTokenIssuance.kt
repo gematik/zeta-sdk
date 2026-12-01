@@ -371,12 +371,6 @@ class OidcTokenIssuance(
 }
 
 @Serializable
-data class OidcErrorResponse(
-    @SerialName("error") val error: String,
-    @SerialName("error_description") val errorDescription: String? = null,
-)
-
-@Serializable
 data class ParResponse(
     @SerialName("request_uri") val requestUri: String,
     @SerialName("expires_in") val expiresIn: Int,

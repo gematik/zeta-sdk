@@ -365,7 +365,7 @@ class ClientRegistrationHandlerTest {
     fun software_sendsNonce_andProofOfPossessionOverGuardMessage() = runTest {
         val tpm = FakeTpmProvider(false, createClientKey(CURRENT_KID))
         val engine = respondWithCreated(ClientRegistrationResponse(clientId = "cid"))
-        val handler = ClientRegistrationHandler("TestClientName", ClientRegistrationApiImpl(createClient(engine)), tpm)
+        val handler = ClientRegistrationHandler("TestClientName", ClientRegistrationApiImpl(createClient(engine)), tpm, platform = "linux", productId = "test", productVersion = "2.0.0")
 
         assertTrue(handler.handle(FlowNeed.ClientRegistration, createContext(REGISTRATION_ENDPOINT)) is CapabilityResult.Done)
 
@@ -382,7 +382,7 @@ class ClientRegistrationHandlerTest {
         // the guard uses up a nonce even when it rejects the request, so a retry must not reuse it
         val tpm = FakeTpmProvider(false, createClientKey(CURRENT_KID))
         val engine = scripted("{}" to HttpStatusCode.BadRequest, created to HttpStatusCode.Created)
-        val handler = ClientRegistrationHandler("TestClientName", ClientRegistrationApiImpl(createClient(engine)), tpm)
+        val handler = ClientRegistrationHandler("TestClientName", ClientRegistrationApiImpl(createClient(engine)), tpm, platform = "linux", productId = "test", productVersion = "2.0.0")
 
         assertTrue(handler.handle(FlowNeed.ClientRegistration, createContext(REGISTRATION_ENDPOINT)) is CapabilityResult.Done)
 
@@ -411,6 +411,7 @@ class ClientRegistrationHandlerTest {
         val handler = ClientRegistrationHandler(
             "TestClientName", ClientRegistrationApiImpl(createClient(engine)), FakeTpmProvider(false, createClientKey(CURRENT_KID)),
             redirectUris = redirectUris,
+            platform = "linux", productId = "test", productVersion = "2.0.0",
         )
 
         handler.handle(FlowNeed.ClientRegistration, createContext(REGISTRATION_ENDPOINT))
@@ -470,7 +471,7 @@ class ClientRegistrationHandlerTest {
         val api = ClientRegistrationApiImpl(client)
         val tpm = FakeTpmProvider(false, createClientKey(clientKeyKid))
 
-        return ClientRegistrationHandler("TestClientName", api, tpm)
+        return ClientRegistrationHandler("TestClientName", api, tpm, platform = "linux", productId = "test", productVersion = "2.0.0")
     }
 
     private fun createContext(registrationEndpoint: String = ""): FlowContext = FlowContextImpl(
@@ -674,7 +675,7 @@ class ClientRegistrationHandlerTest {
         tpm: TpmProvider = FakePoPTpmProvider(clientPoint),
         popSigner: ClientKeyPoPSigner? = tpm as? ClientKeyPoPSigner,
     ) = ClientRegistrationHandler(
-        "TestClientName", ClientRegistrationApiImpl(createClient(engine)), tpm, emptyList(), MAX_RETRIES,
+        "TestClientName", ClientRegistrationApiImpl(createClient(engine)), tpm, platform = "linux", productId = "test", productVersion = "2.0.0", maxRetries = MAX_RETRIES,
         deviceAttestor = attestor, attestationState = state, popSigner = popSigner,
     )
 
@@ -770,7 +771,7 @@ class ClientRegistrationHandlerTest {
         val tpm = FakePoPTpmProvider(clientPoint)
         val handler = ClientRegistrationHandler(
             "TestClientName", ClientRegistrationApiImpl(createClient(engine)), tpm,
-            emptyList(), MAX_RETRIES,
+            platform = "linux", productId = "test", productVersion = "2.0.0", maxRetries = MAX_RETRIES,
             deviceAttestor = attestor, attestationState = null, popSigner = tpm,
         )
 

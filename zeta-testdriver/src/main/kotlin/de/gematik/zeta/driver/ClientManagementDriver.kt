@@ -26,11 +26,11 @@ package de.gematik.zeta.driver
 
 import de.gematik.zeta.logging.Log
 import de.gematik.zeta.sdk.ZetaSdkClient
+import de.gematik.zeta.sdk.authentication.ZetaError
 import de.gematik.zeta.sdk.authentication.identity.ChangeEmailRequest
 import de.gematik.zeta.sdk.authentication.identity.ChangeEmailResponse
 import de.gematik.zeta.sdk.authentication.identity.ClientManagementException
 import de.gematik.zeta.sdk.authentication.identity.EmailChallenge
-import de.gematik.zeta.sdk.authentication.identity.PepError
 import de.gematik.zeta.sdk.authentication.identity.ProblemDetails
 import de.gematik.zeta.sdk.authentication.identity.models.RegisteredClient
 import io.ktor.http.HttpStatusCode
@@ -117,8 +117,8 @@ internal fun clientManagementError(ex: Throwable): Pair<HttpStatusCode, JsonElem
         val status = if (ex is IllegalArgumentException || ex is BadRequestException) HttpStatusCode.BadRequest else HttpStatusCode.InternalServerError
         return status to message(ex)
     }
-    val body = ex.problem?.let { Json.encodeToJsonElement(ProblemDetails.serializer(), it) }
-        ?: ex.pepError?.let { Json.encodeToJsonElement(PepError.serializer(), it) }
+    val body = ex.zetaError?.let { Json.encodeToJsonElement(ZetaError.serializer(), it) }
+        ?: ex.problem?.let { Json.encodeToJsonElement(ProblemDetails.serializer(), it) }
         ?: message(ex)
     return ex.response.status to body
 }

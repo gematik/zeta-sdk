@@ -34,7 +34,13 @@ import de.gematik.zeta.sdk.attestation.model.AttestationConfig
 import de.gematik.zeta.sdk.attestation.model.PlatformProductId
 import de.gematik.zeta.sdk.attestation.model.PlatformProductId.AppleProductId
 import de.gematik.zeta.sdk.attestation.model.PostureType
+import de.gematik.zeta.sdk.network.http.client.ZetaHttpClient
+import de.gematik.zeta.sdk.network.http.client.ZetaHttpClientBuilder
 import de.gematik.zeta.sdk.tpm.TpmProvider
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
+import io.ktor.http.HttpHeaders
+import io.ktor.http.headersOf
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
@@ -64,6 +70,33 @@ class AttestationApiImplTest {
     private val productVersion = "1.0.0"
     private val defaultClientId = "client-id"
     private val defaultaud = "https://token.example.com"
+
+    @Test
+    fun createClientAssertion_tpmHttp_usesInjectedHttpClient() = runTest {
+        var requestedUrl: String? = null
+        val httpClient = ZetaHttpClientBuilder().build(
+            MockEngine { request ->
+                requestedUrl = request.url.toString()
+                respond("""{"tpm_quote":"quote"}""", headers = headersOf(HttpHeaders.ContentType, "application/json"))
+            },
+        )
+        val impl = buildImpl(
+            attestationConfig = AttestationConfig.tpmHttp("http://localhost:8081/attest"),
+            httpClient = { httpClient },
+        )
+
+        impl.createClientAssertion(
+            productId = productId,
+            productVersion = productVersion,
+            nonce = fixedNonce,
+            clientId = defaultClientId,
+            exp = fixedExp,
+            aud = defaultaud,
+            platformProductId = platformProductId(),
+        )
+
+        assertEquals("http://localhost:8081/attest", requestedUrl)
+    }
 
     @Test
     fun createClientAssertion_returnsJwtWithThreeParts() = runTest {
@@ -449,12 +482,14 @@ class AttestationApiImplTest {
         tpmProvider: TpmProvider = FakeTpmProvider(),
         attestationConfig: AttestationConfig = AttestationConfig.software(),
         hardwarePostureBuilder: HardwarePostureBuilder? = null,
+        httpClient: () -> ZetaHttpClient = { error("no HTTP call expected") },
     ) = AttestationApiImpl(
         tpmProvider = tpmProvider,
         uuidGen = { fixedUuid },
         clockEpochSeconds = { fixedEpoch },
         attestationConfig = attestationConfig,
         hardwarePostureBuilder = hardwarePostureBuilder,
+        httpClient = httpClient,
     )
 
     private fun platformProductId() = when (val p = platform()) {

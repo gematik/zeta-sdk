@@ -74,7 +74,7 @@ class LegacyApiCompatTest {
     fun v1_registrationBody_dropsProofOfPossessionFields() {
         val request = ClientRegistrationRequest.Software(
             metadata,
-            SoftwareAttestation(nonce = "nonce", signedHashPukClientSig = "sig"),
+            SoftwareAttestation(nonce = "nonce", signedHashPukClientSig = "sig", platform = "linux", productId = "test", productVersion = "2.0.0"),
         )
 
         val body = LegacyApiCompat.V1.registrationBody(request)

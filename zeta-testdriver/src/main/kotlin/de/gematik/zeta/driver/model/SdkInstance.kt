@@ -176,5 +176,5 @@ public data class CreateInstancesRequest(
     val count: Int? = null,
     val autoInit: Boolean = true,
     val instances: List<SdkInstanceConfig>? = null,
-    val logLevel: ZetaLogLevel? = ZetaLogLevel.DEBUG,
+    val logLevel: ZetaLogLevel? = null,
 )

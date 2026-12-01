@@ -36,7 +36,7 @@ import de.gematik.zeta.sdk.attestation.model.buildPosture
 import de.gematik.zeta.sdk.attestation.model.getPlatform
 import de.gematik.zeta.sdk.attestation.model.getPostureType
 import de.gematik.zeta.sdk.crypto.hashWithSha256
-import de.gematik.zeta.sdk.network.http.client.ZetaHttpClientBuilder
+import de.gematik.zeta.sdk.network.http.client.ZetaHttpClient
 import de.gematik.zeta.sdk.tpm.TpmProvider
 import io.ktor.utils.io.charsets.Charsets
 import io.ktor.utils.io.core.toByteArray
@@ -90,12 +90,13 @@ class AttestationApiImpl(
     private val attestationConfig: AttestationConfig = AttestationConfig.software(),
     private val hardwarePostureBuilder: HardwarePostureBuilder? = null,
     private val omitApplePlatformProductIdInSoftwarePosture: suspend () -> Boolean = { false },
+    private val httpClient: () -> ZetaHttpClient,
 ) : AttestationApi {
     val json = Json {
         encodeDefaults = true
     }
     private val attestationService: AttestationService? by lazy {
-        attestationConfig.getAttestationService(ZetaHttpClientBuilder().build())
+        attestationConfig.getAttestationService(httpClient())
     }
 
     /**

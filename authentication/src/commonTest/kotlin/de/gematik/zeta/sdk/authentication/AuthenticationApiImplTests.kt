@@ -44,6 +44,7 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 
@@ -667,6 +668,77 @@ class AuthenticationApiImplTests {
     }
 
     @Test
+    fun postVerifyOtp_throwsInvalidOtpException_onBadRequestInvalidOtp() = runTest {
+        // Arrange
+        val engine = MockEngine {
+            respond(
+                content = """{"error":"invalid_otp","error_description":"wrong code"}""",
+                status = HttpStatusCode.BadRequest,
+                headers = headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+        }
+        val api = AuthenticationApiImpl(createClient(engine), SystemZetaClock)
+
+        // Act & Assert
+        assertFailsWith<InvalidOtpException> {
+            api.postVerifyOtp(
+                endpoint = "https://example.com/zeta/identity/bind-email/verify",
+                accessToken = "binding-token",
+                dpop = "dpop-token",
+                body = OtpVerifyRequest(otp = "wrong-code"),
+            )
+        }
+    }
+
+    @Test
+    fun postVerifyOtp_throwsAuthenticationException_onBadRequestWithOtherError() = runTest {
+        // Arrange
+        val engine = MockEngine {
+            respond(
+                content = """{"error":"challenge_expired"}""",
+                status = HttpStatusCode.BadRequest,
+                headers = headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+        }
+        val api = AuthenticationApiImpl(createClient(engine), SystemZetaClock)
+
+        // Act & Assert
+        val e = assertFailsWith<AuthenticationException> {
+            api.postVerifyOtp(
+                endpoint = "https://example.com/zeta/identity/bind-email/verify",
+                accessToken = "binding-token",
+                dpop = "dpop-token",
+                body = OtpVerifyRequest(otp = "wrong-code"),
+            )
+        }
+        assertFalse(e is RecoverableAuthenticationException)
+    }
+
+    @Test
+    fun postVerifyOtp_throwsAuthenticationException_onBadRequestWithNonJsonBody() = runTest {
+        // Arrange
+        val engine = MockEngine {
+            respond(
+                content = "Bad Request",
+                status = HttpStatusCode.BadRequest,
+                headers = headersOf(HttpHeaders.ContentType, "text/plain"),
+            )
+        }
+        val api = AuthenticationApiImpl(createClient(engine), SystemZetaClock)
+
+        // Act & Assert
+        val e = assertFailsWith<AuthenticationException> {
+            api.postVerifyOtp(
+                endpoint = "https://example.com/zeta/identity/bind-email/verify",
+                accessToken = "binding-token",
+                dpop = "dpop-token",
+                body = OtpVerifyRequest(otp = "wrong-code"),
+            )
+        }
+        assertFalse(e is RecoverableAuthenticationException)
+    }
+
+    @Test
     fun postVerifyOtp_throwsNonRecoverableExceptionOnForbidden() = runTest {
         // Arrange
         val engine = MockEngine {
@@ -687,6 +759,53 @@ class AuthenticationApiImplTests {
                 body = OtpVerifyRequest(otp = "123456"),
             )
         }
+    }
+
+    @Test
+    fun postVerifyOtp_throwsInvalidOtpException_onBadRequestWithStatusInvalidOtp() = runTest {
+        // Arrange
+        val engine = MockEngine {
+            respond(
+                content = """{"status":"invalid_otp"}""",
+                status = HttpStatusCode.BadRequest,
+                headers = headersOf(HttpHeaders.ContentType, "application/json;charset=UTF-8"),
+            )
+        }
+        val api = AuthenticationApiImpl(createClient(engine), SystemZetaClock)
+
+        // Act & Assert
+        assertFailsWith<InvalidOtpException> {
+            api.postVerifyOtp(
+                endpoint = "https://example.com/zeta/identity/bind-email/verify",
+                accessToken = "binding-token",
+                dpop = "dpop-token",
+                body = OtpVerifyRequest(otp = "wrong-code"),
+            )
+        }
+    }
+
+    @Test
+    fun postVerifyOtp_throwsAuthenticationException_onBadRequestWithOtherStatus() = runTest {
+        // Arrange
+        val engine = MockEngine {
+            respond(
+                content = """{"status":"challenge_expired"}""",
+                status = HttpStatusCode.BadRequest,
+                headers = headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+        }
+        val api = AuthenticationApiImpl(createClient(engine), SystemZetaClock)
+
+        // Act & Assert
+        val e = assertFailsWith<AuthenticationException> {
+            api.postVerifyOtp(
+                endpoint = "https://example.com/zeta/identity/bind-email/verify",
+                accessToken = "binding-token",
+                dpop = "dpop-token",
+                body = OtpVerifyRequest(otp = "wrong-code"),
+            )
+        }
+        assertFalse(e is RecoverableAuthenticationException)
     }
 
     private fun createClient(engine: MockEngine): ZetaHttpClient {

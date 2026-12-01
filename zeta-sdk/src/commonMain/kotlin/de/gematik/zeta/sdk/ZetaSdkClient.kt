@@ -24,6 +24,7 @@
 
 package de.gematik.zeta.sdk
 
+import de.gematik.zeta.logging.ZetaLogLevel
 import de.gematik.zeta.logging.ZetaLogger
 import de.gematik.zeta.sdk.attestation.model.PlatformProductId
 import de.gematik.zeta.sdk.authentication.AuthConfig
@@ -36,6 +37,7 @@ import de.gematik.zeta.sdk.notifications.NotificationConfig
 import de.gematik.zeta.sdk.storage.ExtendedStorage
 import de.gematik.zeta.sdk.storage.StorageConfig
 import io.ktor.client.plugins.websocket.DefaultClientWebSocketSession
+import kotlin.jvm.JvmOverloads
 
 interface ZetaSdkClient {
     suspend fun discover(): Result<Unit>
@@ -63,7 +65,7 @@ interface TpmConfig
 private val PRODUCT_ID_PATTERN = Regex("[0-9a-zA-Z-]{1,20}")
 private val PRODUCT_VERSION_PATTERN = Regex("[0-9a-zA-Z.-]{1,20}")
 
-data class BuildConfig(
+data class BuildConfig @JvmOverloads constructor(
     val productId: String,
     val productVersion: String,
     val clientName: String,
@@ -75,6 +77,7 @@ data class BuildConfig(
     val logger: ZetaLogger? = null,
     /** Notification Service integration; `null` (the default) disables notifications entirely. */
     val notificationConfig: NotificationConfig? = null,
+    val logLevel: ZetaLogLevel? = null,
 ) {
     init {
         // gemSpec_ZETA A_25338-01

@@ -57,7 +57,7 @@ class ClientRegistrationRequestTest {
 
     @Test
     fun attestations_roundTrip() {
-        val software = SoftwareAttestation(nonce = "n", signedHashPukClientSig = "s")
+        val software = SoftwareAttestation(nonce = "n", signedHashPukClientSig = "s", platform = "linux", productId = "test", productVersion = "2.0.0")
         val apple = AppleAttestation(appleAttestationObject = "o", signedHashPukClientSig = "s")
         val android = AndroidAttestation(keyAttestationCertificateChain = listOf("a", "b", "c"), signedHashPukClientSig = "s")
         val zetaToken = ZetaTokenAttestation(zetaAttestationToken = "t", signedHashPukClientSig = "s", attestationPop = "p")
@@ -70,12 +70,15 @@ class ClientRegistrationRequestTest {
 
     @Test
     fun software_toJson_isOneFlatObject() {
-        val json = ClientRegistrationRequest.Software(metadata, SoftwareAttestation(nonce = "n", signedHashPukClientSig = "s")).toJson()
+        val json = ClientRegistrationRequest.Software(metadata, SoftwareAttestation(nonce = "n", signedHashPukClientSig = "s", platform = "linux", productId = "test", productVersion = "2.0.0")).toJson()
 
         assertEquals("c", json["client_name"]?.jsonPrimitive?.content)
         assertEquals("software", json["attestation_type"]?.jsonPrimitive?.content)
         assertEquals("n", json["nonce"]?.jsonPrimitive?.content)
         assertEquals("s", json["signed_hash_puk_client_sig"]?.jsonPrimitive?.content)
+        assertEquals("linux", json["platform"]?.jsonPrimitive?.content)
+        assertEquals("test", json["product_id"]?.jsonPrimitive?.content)
+        assertEquals("2.0.0", json["product_version"]?.jsonPrimitive?.content)
     }
 
     @Test

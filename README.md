@@ -1010,20 +1010,12 @@ class ZetaSdkTest {
                     AttestationConfig.software(),
                     requiredRoleOid = "1.2.276.0.76.4.156",
                 ),
+                logLevel = ZetaLogLevel.DEBUG, // DEBUG also logs HTTP headers and bodies, including tokens
             ),
         )
 
         // Act
-        val client = sdk.httpClient {
-            logging(
-                LogLevel.ALL,
-                object : Logger {
-                    override fun log(message: String) {
-                        println("log:" + message)
-                    }
-                },
-            )
-        }
+        val client = sdk.httpClient()
 
         val helloResult = client.get("/hellozeta")
             .bodyAsText()
@@ -1385,7 +1377,7 @@ sdk.deleteClient(clients.first().id).getOrThrow()
 Failures are `ClientManagementException` subclasses by HTTP status: `InvalidClientManagementRequestException` (400),
 `ClientManagementUnauthorizedException` (401), `ClientManagementForbiddenException` (403), `ClientNotFoundException` (404),
 `ClientManagementConflictException` (409), `UnexpectedClientManagementException` (other). The reason is
-`pepError` when the PEP rejected the request (e.g. invalid token or missing scope), otherwise `problem?.code`
+`zetaError` (zeta-error body, from the PEP, e.g. invalid token or missing scope, or from the guard) or `problem?.code`
 (`ProblemCode`, e.g. `INVALID_CODE`, `NO_PENDING_CHALLENGE`, `NOT_FOUND`, `UNAUTHORIZED`).
 
 The Java wrapper `ZetaSdkClientExtension` offers the same operations as blocking calls.
@@ -1431,7 +1423,15 @@ setup and [notifications/README.md](notifications/README.md) for details.
 ### Custom Log Provider
 
 By default, the SDK logs to stdout. You can redirect log output to your own logging system.
-The default log level is `ERROR`. The callback is invoked synchronously from SDK internal threads - implementations must be thread-safe. When a custom logger is set, stdout output is suppressed.
+The callback is invoked synchronously from SDK internal threads - implementations must be thread-safe. When a custom logger is set, stdout output is suppressed.
+
+The log level can be set when the SDK is built: `BuildConfig.logLevel` (Kotlin, Java), `ZetaSdk_BuildConfig.logLevel` (C ABI) or `ZetaClientConfig.LogLevel` (C#).
+It applies to SDK messages and to the HTTP logs of every client the SDK builds, with or without a custom logger.
+
+- **Kotlin / Java:** `logLevel` is optional. If it is set, it changes the global level (`Log.setLogLevel`) and overrides `logging()` on a `httpClientBuilder` passed in `BuildConfig`. If it is not set, the SDK keeps the current global level (`ERROR` by default) and the `logging()` of the builder you pass.
+- **C ABI / C#:** the level is always applied (`ZetaSdk_BuildConfig.logLevel`, then `logVTable.logLevel`, then `ERROR`).
+
+`httpClient { logging(...) }` still overrides the level for that one client. A later `Log.setLogLevel` changes the SDK message level, but the HTTP log detail stays as built.
 
 **Interface:**
 
@@ -1444,13 +1444,13 @@ The default log level is `ERROR`. The callback is invoked synchronously from SDK
 
 **Log levels:**
 
-| Level   | Description                          |
-|---------|--------------------------------------|
-| `DEBUG` | All messages including verbose debug |
-| `INFO`  | Informational messages and above     |
-| `WARN`  | Warnings and errors only             |
-| `ERROR` | Errors only (default)                |
-| `NONE`  | No logging                           |
+| Level             | SDK messages        | HTTP logs                                                                                                        |
+|-------------------|---------------------|------------------------------------------------------------------------------------------------------------------|
+| `DEBUG`           | all                 | all headers and bodies, including tokens                                                                         |
+| `INFO`            | `INFO` and above    | method, URL, status                                                                                              |
+| `WARN`            | warnings and errors | none                                                                                                             |
+| `ERROR` (default) | errors only         | none                                                                                                             |
+| `NONE`            | none                | none                                                                                                             |
 
 
 ### Exported Native Types
@@ -1469,7 +1469,7 @@ Configuration structs:
 
 | Type                     | Key fields                                                                                                                                                     |
 |--------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `ZetaSdk_BuildConfig`    | resource, productId, productVersion, clientName, storageConfig, tpmConfig, authConfig, logVTable, proxyConfig, securityConfig                                  |
+| `ZetaSdk_BuildConfig`    | resource, productId, productVersion, clientName, storageConfig, tpmConfig, authConfig, logVTable, proxyConfig, securityConfig, networkConfig, logLevel       |
 | `ZetaSdk_AuthConfig`     | scopes, scopesCount, exp, aslProdEnvironment, smbConfig, requiredOid, smcbConfig (exactly one of smbConfig/smcbConfig)                                         |
 | `ZetaSdk_SmbConfig`      | keystoreFile, alias, password                                                                                                                                  |
 | `ZetaSdk_SmcbConfig`     | customSmcb (vtable)                                                                                                                                            |
@@ -1478,7 +1478,7 @@ Configuration structs:
 | `ZetaSdk_SecurityConfig` | additionalCaPem, additionalCaPemCount, additionalCaFile, disableServerValidation, sslVerbose, revocationCacheDurationSeconds                                   |
 | `ZetaSdk_NetworkConfig`  | connectTimeoutMillis, requestTimeoutMillis, socketTimeoutMillis, maxRetries, retryOnlyIdempotent (0/zero-init = SDK defaults: 15000/30000/60000ms, no retries) |
 | `ZetaSdk_ProxyConfig`    | host, port, username, password, type (0=HTTP, 1=SOCKS)                                                                                                         |
-| `ZetaSdk_LogVTable`      | context, log, logLevel                                                                                                                                         |
+| `ZetaSdk_LogVTable`      | context, log, logLevel (deprecated, used only when `ZetaSdk_BuildConfig.logLevel` is NULL)                                                                     |
 | `ZetaSdk_HttpRequest`    | url, body, headers, headersCount                                                                                                                               |
 | `ZetaSdk_HttpHeader`     | key, value                                                                                                                                                     |
 

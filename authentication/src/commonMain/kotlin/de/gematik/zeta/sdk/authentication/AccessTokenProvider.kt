@@ -39,6 +39,7 @@ import de.gematik.zeta.sdk.authentication.oidc.OidcTokenIssuance
 import de.gematik.zeta.sdk.authentication.oidc.TokenIssuanceRequest
 import de.gematik.zeta.sdk.authentication.oidc.TokenIssuanceResult
 import de.gematik.zeta.sdk.crypto.hashWithSha256
+import de.gematik.zeta.sdk.network.http.client.ZetaHttpClient
 import de.gematik.zeta.sdk.tpm.TpmProvider
 import io.ktor.utils.io.core.toByteArray
 import kotlin.io.encoding.Base64
@@ -70,6 +71,7 @@ open class AccessTokenProviderImpl(
     private val hardwarePostureBuilder: HardwarePostureBuilder? = null,
     private val attestationState: AttestationStateStorage? = null,
     private val omitApplePlatformProductIdInSoftwarePosture: suspend () -> Boolean = { false },
+    private val attestationHttpClient: () -> ZetaHttpClient,
 ) : AccessTokenProvider {
 
     open val attestationApi: AttestationApi by lazy {
@@ -79,6 +81,7 @@ open class AccessTokenProviderImpl(
             clockEpochSeconds = clock,
             hardwarePostureBuilder = hardwarePostureBuilder,
             omitApplePlatformProductIdInSoftwarePosture = omitApplePlatformProductIdInSoftwarePosture,
+            httpClient = attestationHttpClient,
         )
     }
 

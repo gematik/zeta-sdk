@@ -23,6 +23,7 @@
  */
 package de.gematik.zeta.sdk.attestation
 
+import android.annotation.SuppressLint
 import android.app.KeyguardManager
 import android.app.admin.DevicePolicyManager
 import android.content.pm.PackageManager
@@ -38,8 +39,10 @@ import de.gematik.zeta.sdk.attestation.model.AndroidKeyguardManagerInfo
 import de.gematik.zeta.sdk.attestation.model.AndroidPackageManagerInfo
 import de.gematik.zeta.sdk.attestation.model.AndroidRo
 import de.gematik.zeta.sdk.attestation.model.AndroidRoCrypto
+import de.gematik.zeta.sdk.attestation.model.AndroidRoProduct
 
 private const val MODULE_METADATA_PACKAGE = "com.google.android.modulemetadata"
+private const val FIRST_API_LEVEL_PROPERTY = "ro.product.first_api_level"
 private const val UNKNOWN = "unknown"
 
 data class AndroidDeviceInfo(
@@ -83,7 +86,7 @@ fun collectAndroidDeviceInfo(): AndroidDeviceInfo {
         ),
         ro = AndroidRo(
             crypto = dpm?.let { AndroidRoCrypto(isStorageEncrypted(it.storageEncryptionStatus)) },
-            product = null,
+            product = firstApiLevel()?.let(::AndroidRoProduct),
         ).takeIf { it.crypto != null || it.product != null },
         packageManager = AndroidPackageManagerInfo(
             featureVerifiedBoot = pm.hasSystemFeature(PackageManager.FEATURE_VERIFIED_BOOT),
@@ -108,6 +111,16 @@ fun collectAndroidDeviceInfo(): AndroidDeviceInfo {
 private fun mainlinePatchLevel(pm: PackageManager): String? = try {
     pm.getPackageInfo(MODULE_METADATA_PACKAGE, 0).versionName
 } catch (e: PackageManager.NameNotFoundException) {
+    null
+}
+
+@SuppressLint("PrivateApi")
+private fun firstApiLevel(): Int? = try {
+    val getInt = Class.forName("android.os.SystemProperties")
+        .getMethod("getInt", String::class.java, Int::class.javaPrimitiveType)
+    (getInt.invoke(null, FIRST_API_LEVEL_PROPERTY, 0) as? Int)?.takeIf { it > 0 }
+} catch (e: Exception) {
+    Log.w(e) { "Cannot read $FIRST_API_LEVEL_PROPERTY; omitting ro.product" }
     null
 }
 

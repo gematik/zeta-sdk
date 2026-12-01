@@ -30,7 +30,6 @@ import de.gematik.zeta.sdk.authentication.model.AccessTokenResponse
 import de.gematik.zeta.sdk.authentication.oidc.BindEmailRequest
 import de.gematik.zeta.sdk.authentication.oidc.BindEmailResponse
 import de.gematik.zeta.sdk.authentication.oidc.OidcAccessTokenResponse
-import de.gematik.zeta.sdk.authentication.oidc.OidcErrorResponse
 import de.gematik.zeta.sdk.authentication.oidc.OidcTokenIssuance
 import de.gematik.zeta.sdk.authentication.oidc.OtpVerifyRequest
 import de.gematik.zeta.sdk.authentication.oidc.ParResponse
@@ -45,6 +44,7 @@ import io.ktor.http.Parameters
 import io.ktor.http.isSuccess
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -165,6 +165,14 @@ class AuthenticationApiImpl(
         }
         val response = submitFormRequest(endpoint, accessToken, dpop, parameters)
 
+        if (response.status == HttpStatusCode.BadRequest) {
+            val bodyText = response.bodyAsText()
+            if (isInvalidOtp(bodyText)) {
+                throw InvalidOtpException(response.raw, bodyText)
+            }
+            Log.e { "Unexpected authentication error: [${response.status.value}] ${response.status.description}" }
+            throw AuthenticationException(response.raw, bodyText)
+        }
         ensureSuccess(response, HttpStatusCode.OK)
 
         return Json.decodeFromString(response.bodyAsText())
@@ -173,7 +181,7 @@ class AuthenticationApiImpl(
     override suspend fun requestPar(endpoint: String, parameters: Parameters): ParResponse {
         val response = zetaHttpClient.submitForm(endpoint, parameters)
         if (!response.status.isSuccess()) {
-            val error = runCatching { Json.decodeFromString<OidcErrorResponse>(response.bodyAsText()) }.getOrNull()
+            val error = ZetaError.decodeOrNull(response.bodyAsText())
             throw AuthenticationException(
                 response.raw,
                 "PAR request failed: ${response.status.value} ${error?.error ?: "unknown_error"} - ${error?.errorDescription ?: "no description"}",
@@ -286,9 +294,17 @@ class AuthenticationApiImpl(
         bindingMode = json["binding_mode"]?.jsonPrimitive?.content,
         zetaAttestationToken = json["zeta_attestation_token"]?.jsonPrimitive?.content,
     )
+
+    private fun isInvalidOtp(body: String): Boolean {
+        val json = runCatching { Json.parseToJsonElement(body).jsonObject }.getOrNull() ?: return false
+        val error = json["error"]?.jsonPrimitive?.contentOrNull
+        val status = json["status"]?.jsonPrimitive?.contentOrNull
+        return error == ZetaError.INVALID_OTP || status == ZetaError.INVALID_OTP
+    }
 }
 
 open class AuthenticationException(val response: HttpResponse?, message: String) : Exception(message)
 open class RecoverableAuthenticationException(response: HttpResponse?, message: String) : AuthenticationException(response, message)
 class InvalidClientException(response: HttpResponse?, message: String) : RecoverableAuthenticationException(response, message)
+class InvalidOtpException(response: HttpResponse, message: String) : RecoverableAuthenticationException(response, message)
 class NonRecoverableAuthenticationException(response: HttpResponse, message: String) : AuthenticationException(response, message)

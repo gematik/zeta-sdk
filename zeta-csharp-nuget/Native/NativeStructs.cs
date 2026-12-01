@@ -124,6 +124,7 @@ internal struct NativeBuildConfig
     public IntPtr proxyConfig;
     public IntPtr securityConfig;
     public IntPtr networkConfig;
+    public IntPtr logLevel;
 }
 
 [StructLayout(LayoutKind.Explicit)]

@@ -89,13 +89,6 @@ enum class ProblemCode {
     @SerialName("unsupportedVerifyType") UNSUPPORTED_VERIFY_TYPE,
 }
 
-@Serializable
-data class PepError(
-    val error: String,
-    @SerialName("error_description") val errorDescription: String,
-    @SerialName("error_uri") val errorUri: String? = null,
-)
-
 /** Schema `Problem`; nullable so a partial error body is kept. */
 @Serializable
 data class ProblemDetails(

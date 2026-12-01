@@ -28,7 +28,6 @@ import de.gematik.zeta.logging.Log
 import de.gematik.zeta.sdk.ZetaSdk.forget
 import de.gematik.zeta.sdk.ZetaSdkClient
 import de.gematik.zeta.sdk.network.http.client.ZetaHttpClient
-import io.ktor.client.plugins.logging.LogLevel
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.request.receive
@@ -82,7 +81,6 @@ public class DriverSession(
 
     private fun buildClient(): ZetaHttpClient = sdk.httpClient {
         addCaPem(config.caCertificatePem)
-        logging(LogLevel.ALL)
         disableServerValidation(config.disableTlsVerification)
     }
 }

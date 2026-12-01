@@ -564,6 +564,9 @@ private class FakeClientRegistrationHandler(private val result: CapabilityResult
         override suspend fun fetchNonce(endpoint: String): String = "fake-nonce"
     },
     tpmProvider = FakeTpmProvider(false),
+    platform = "linux",
+    productId = "test",
+    productVersion = "2.0.0",
 ) {
     var handleCalls = 0
         private set

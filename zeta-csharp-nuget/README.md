@@ -186,8 +186,8 @@ client.Authenticate();
 | `Auth`           | `ZetaAuthConfig` (required)        | -                            | See below.                                            |
 | `Storage`        | `ZetaStorageConfig?`               | `null` → SDK default storage | See below.                                            |
 | `Proxy`          | `ZetaProxyConfig?`                 | `null` → no proxy            | See below.                                            |
-| `Logger`         | `Action<string, string?, string>?` | `null` → no logging          | Callback `(level, tag, message)`.                     |
-| `LogLevel`       | `ZetaLogLevel`                     | `ZetaLogLevel.Error`         | Minimum level passed to `Logger`.                     |
+| `Logger`         | `Action<string, string?, string>?` | `null` → stdout              | Callback `(level, tag, message)`.                     |
+| `LogLevel`       | `ZetaLogLevel`                     | `ZetaLogLevel.Error`         | SDK messages and HTTP logs; works without `Logger`. |
 | `Security`       | `SecurityConfig`                   | `new()`                      | See below.                                            |
 | `Network`        | `NetworkConfig`                    | `new()`                      | See below.                                            |
 
@@ -266,8 +266,10 @@ public interface ICustomStorage
 
 ### `ZetaLogLevel`
 
-`Debug`, `Info`, `Warn`, `Error` (default), `None`. Passed to `Logger` alongside the
-message tag; only messages at or above the configured level are emitted.
+`Debug`, `Info`, `Warn`, `Error` (default), `None`. Only messages at or above the configured
+level are emitted, to `Logger` or, without it, to stdout. HTTP logs follow the same level:
+`Info` logs method, URL and status; `Debug` logs all headers and bodies, including tokens;
+`Warn` and above log no HTTP lines.
 
 ### `ZetaSdkStatus` (returned by `ZetaClient.GetStatus()`)
 

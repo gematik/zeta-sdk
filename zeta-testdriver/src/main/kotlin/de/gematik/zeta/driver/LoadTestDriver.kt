@@ -151,7 +151,6 @@ public fun Application.loadTestDriverRouting(
 private fun Route.loadManagementRoutes(instanceManager: LoadInstanceManager) {
     post("/load/create_instances") {
         val request = parseCreateInstancesRequest(call)
-        request.logLevel?.let { Log.setLogLevel(it) }
 
         val result = handleCreateInstances(
             count = request.count ?: 0,

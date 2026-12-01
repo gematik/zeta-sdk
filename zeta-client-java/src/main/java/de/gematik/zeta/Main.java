@@ -40,7 +40,6 @@ import de.gematik.zeta.sdk.notifications.NotificationConfig;
 import de.gematik.zeta.sdk.notifications.RateLimitRetryPolicy;
 import de.gematik.zeta.sdk.storage.InMemoryStorage;
 import de.gematik.zeta.sdk.storage.StorageConfig;
-import io.ktor.client.plugins.logging.LogLevel;
 import kotlin.Unit;
 import kotlin.coroutines.Continuation;
 import kotlinx.coroutines.JobCancellationException;
@@ -86,6 +85,7 @@ public class Main {
     public static final String POPP_TOKEN_HEADER_NAME = "PoPP";
     public static final String WS_SERVER_CONTEXT_PATH = "WS_SERVER_CONTEXT_PATH";
     public static final String REQUIRED_ROLE_OID = "REQUIRED_ROLE_OID";
+    public static final String LOG_LEVEL = "LOG_LEVEL";
     public static final String WEBSOCKETS_TAG = "Websockets";
     public static final String MAIN_TAG = "Main";
     public static final String CONNECTED =  "CONNECTED";
@@ -99,7 +99,6 @@ public class Main {
     // This java client just demonstrates how to use the kotlin ZETA API, and not suitable for production
     @SuppressWarnings("java:S4507")
     public static void main(String[] args) {
-        Log.INSTANCE.initDebugLogger();
         Log.INSTANCE.i(null, MAIN_TAG,() -> "Hello and welcome!");
         int exitCode = 0;
         try {
@@ -119,8 +118,6 @@ public class Main {
      * @param args optional CLI arguments, where the first argument points to a properties file
      */
     private static void runDemo(String[] args) {
-        Log.INSTANCE.setLogLevel(ZetaLogLevel.INFO);
-
         // get the configuration properties
         String propertiesFilename = getFilenameFromArgs(args);
         Properties props = loadProperties(propertiesFilename);
@@ -143,7 +140,7 @@ public class Main {
             getFirstResourceUrl(props),
             new BuildConfig(
                 "ZETA-Test-Client",
-                "2.0.8",
+                "2.0.9",
                 "sdk-client",
                 new StorageConfig.Custom(new InMemoryStorage()),
                 new TpmConfig() {
@@ -160,14 +157,14 @@ public class Main {
                 ),
                 getPlatformProductId(),
                 new ZetaHttpClientBuilder()
-                    .disableServerValidation(disableServerValidation)
-                    .logging(LogLevel.ALL),
+                    .disableServerValidation(disableServerValidation),
                 null,
                 new NotificationConfig(
                     "notification-service",
                     "/push/v1",
                     new RateLimitRetryPolicy(2, 500L)
-                )
+                ),
+                parseLogLevel(getArg(props, LOG_LEVEL))
             ));
 
         var status = ZetaSdkClientExtension.status(sdkClient);
@@ -180,7 +177,6 @@ public class Main {
 
             // Create an HttpClient instance from the ZetaSdkClient.
             httpClient = sdkClient.httpClient(it -> {
-                it.logging(LogLevel.ALL);
                 it.disableServerValidation(disableServerValidation);
                 return Unit.INSTANCE;
             });
@@ -321,6 +317,20 @@ public class Main {
      * @param name the name of the parameter
      * @return property value or null if not found
      */
+    private static ZetaLogLevel parseLogLevel(String raw) {
+        String value = raw == null ? "" : raw.trim();
+        if (value.isEmpty()) {
+            return ZetaLogLevel.INFO;
+        }
+        for (ZetaLogLevel level : ZetaLogLevel.values()) {
+            if (level.name().equalsIgnoreCase(value)) {
+                return level;
+            }
+        }
+        Log.INSTANCE.e(null, MAIN_TAG, () -> "Unknown LOG_LEVEL '" + raw + "', using INFO");
+        return ZetaLogLevel.INFO;
+    }
+
     private static String getArg(Properties props, String name) {
         String val = null;
         if (props != null) {
@@ -402,7 +412,6 @@ public class Main {
                 wsUrl,
                 builder -> {
                     builder.disableServerValidation(disableServerValidation);
-                    builder.logging(LogLevel.ALL);
                     return Unit.INSTANCE;
                 },
                 headers,
@@ -458,7 +467,6 @@ public class Main {
                 wsUrl,
                 builder -> {
                     builder.disableServerValidation(disableServerValidation);
-                    builder.logging(LogLevel.ALL); // NOSONAR client not productive code
                     return Unit.INSTANCE;
                 },
                 headers,

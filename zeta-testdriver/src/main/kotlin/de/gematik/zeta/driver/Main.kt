@@ -24,7 +24,9 @@
 
 package de.gematik.zeta.driver
 
+import de.gematik.zeta.driver.core.parseLogLevel
 import de.gematik.zeta.logging.Log
+import de.gematik.zeta.logging.ZetaLogLevel
 import io.ktor.http.HttpMethod
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.Application
@@ -38,10 +40,10 @@ import kotlinx.serialization.json.Json
 import java.lang.System
 
 public fun main() {
-    Log.initDebugLogger()
-
     val host = System.getenv("LISTEN_HOST") ?: "0.0.0.0"
     val port = System.getenv("LISTEN_PORT")?.toInt() ?: 8080
+
+    Log.setLogLevel(parseLogLevel(System.getenv("LOG_LEVEL"), ZetaLogLevel.DEBUG))
 
     embeddedServer(
         Netty,

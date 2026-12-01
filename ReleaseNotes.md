@@ -1,7 +1,7 @@
 
 # RELEASE NOTES
 
-## Version: v2.0.8
+## Version: v2.0.9
 
 This version implements the ZETA protocol for the ZETA client SDK.
 
@@ -58,6 +58,37 @@ runtime environments.
 - The SDK does not fully handle paths parts in the AS well-known URL. The AS well-known is defined
   as on the root path, so this is WONTFIX.
 
+### Changes in 2.0.9 (from 2.0.8)
+
+#### Breaking changes
+
+-N/A
+
+#### New
+
+- C ABI: the log level can now be set in `ZetaSdk_BuildConfig.logLevel`. It also applies without a custom logger (`logVTable`).
+  - `ZetaSdk_LogVTable.logLevel` keeps working as before when `ZetaSdk_BuildConfig.logLevel` is `NULL`. It is deprecated and will be removed in a future version.
+
+#### Upgrade notes
+
+- C/C++: rebuild against the new header. No code changes are needed as long as `ZetaSdk_BuildConfig` is zero-initialized (e.g. `ZetaSdk_BuildConfig cfg = { ... };`)
+
+#### Bug Fixes
+- ANFTI2-1080: A wrong OTP during e-mail binding (`400` with `invalid_otp`) now calls `OtpCallback.awaitOtp` again with `rejected = true` instead of failing `authenticate()`. `OtpCallback` integrations need no change
+- ANFTI2-1118: The Android software posture now includes ro.product.first_api_level. Before, ro.product was always null.
+- C ABI / C#: HTTP logging is no longer forced to ALL; at INFO and below, tokens and DPoP proofs no longer reach the integrator's log (ZF-0017).
+
+### Security
+
+- N/A
+
+### Behavioural Changes
+
+- All platforms: one log level for SDK messages and HTTP logs. DEBUG logs all request/response headers and bodies, including tokens; INFO logs method, URL and status; WARN/ERROR/NONE log no HTTP lines.
+  - Kotlin/Java: `BuildConfig.logLevel` is optional. If it is set, it sets the global level and overrides `logging()` on a `httpClientBuilder` passed in `BuildConfig`. If it is not set, the current global level and the builder's `logging()` are kept.
+  - C ABI / C#: the level is always applied (`ZetaSdk_BuildConfig.logLevel`, then `logVTable.logLevel`, then ERROR).
+- C#: `ZetaClientConfig.LogLevel` works without `Logger`; the default stays `Error`.
+
 ### Changes in 2.0.8 (from 2.0.7)
 
 #### Breaking changes
@@ -78,6 +109,7 @@ runtime environments.
 
 - ANFTI2-1098: OCSP revocation check no longer fails when the server sends extra certificates after the trust anchor in the chain.
 - ANFTI2-1094: The async HTTP path now returns the response headers. Before, they were missing.
+- ANFTI2-1080: ZETA-SDK (1.3.2-rise1-beta2) meldet „abgelehnt“ bei HTTP 401
 
 ### Security
 

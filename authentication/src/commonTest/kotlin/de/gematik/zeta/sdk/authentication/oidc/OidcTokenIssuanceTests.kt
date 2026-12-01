@@ -31,6 +31,7 @@ import de.gematik.zeta.sdk.authentication.AuthenticationException
 import de.gematik.zeta.sdk.authentication.AuthenticationStorage
 import de.gematik.zeta.sdk.authentication.AuthenticationStorageImpl
 import de.gematik.zeta.sdk.authentication.OidcTokenProvider
+import de.gematik.zeta.sdk.authentication.RecoverableAuthenticationException
 import de.gematik.zeta.sdk.authentication.oidc.OidcTokenIssuance.Companion.CLIENT_ASSERTION_TYPE_JWT_BEARER
 import de.gematik.zeta.sdk.network.http.client.ZetaHttpClient
 import de.gematik.zeta.sdk.storage.InMemoryStorage
@@ -52,6 +53,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
@@ -288,6 +290,126 @@ class OidcTokenIssuanceTests {
         assertFailsWith<IllegalStateException> {
             sut.completeEmailBinding(pending, fakeRequest(), otpCallback)
         }
+    }
+
+    @Test
+    fun completeEmailBinding_invalidOtp_repromptsWithRejected() = runTest {
+        // Arrange
+        var verifyCalls = 0
+        val engine = MockEngine { request ->
+            when (request.url.toString()) {
+                VERIFY_ENDPOINT -> {
+                    verifyCalls++
+                    if (verifyCalls == 1) jsonResponse("""{"error":"invalid_otp"}""", HttpStatusCode.BadRequest) else jsonResponse("""{"status":"bound"}""")
+                }
+                TOKEN_ENDPOINT -> jsonResponse(
+                    """{"access_token":"final-token","expires_in":300,"token_type":"DPoP","scope":"openid","refresh_token":"final-refresh"}""",
+                )
+                else -> error("Unexpected request to ${request.url}")
+            }
+        }
+        val sut = issuance(engine)
+        val rejectedFlags = mutableListOf<Boolean>()
+        val otpCallback = object : OtpCallback {
+            override suspend fun awaitEmail(): String = error("should not be called")
+            override suspend fun awaitOtp(emailHint: String?, rejected: Boolean): OtpSubmission {
+                rejectedFlags += rejected
+                return OtpSubmission.Otp(if (rejectedFlags.size == 1) "000000" else "123456")
+            }
+        }
+        val pending = TokenIssuanceResult.EmailBindingRequired(
+            bindingToken = "binding-token",
+            scope = "zeta:email-verify",
+            emailHint = "t*@e*.com",
+            bindingMode = "verify_otp",
+        )
+
+        // Act
+        val result = sut.completeEmailBinding(pending, fakeRequest(), otpCallback)
+
+        // Assert
+        assertEquals("final-token", result)
+        assertEquals(listOf(false, true), rejectedFlags)
+    }
+
+    @Test
+    fun completeEmailBinding_unauthorizedOnVerify_stillReprompts() = runTest {
+        // Arrange
+        var verifyCalls = 0
+        val engine = MockEngine { request ->
+            when (request.url.toString()) {
+                VERIFY_ENDPOINT -> {
+                    verifyCalls++
+                    if (verifyCalls == 1) jsonResponse("""{"error":"invalid_otp"}""", HttpStatusCode.Unauthorized) else jsonResponse("""{"status":"bound"}""")
+                }
+                TOKEN_ENDPOINT -> jsonResponse(
+                    """{"access_token":"final-token","expires_in":300,"token_type":"DPoP","scope":"openid","refresh_token":"final-refresh"}""",
+                )
+                else -> error("Unexpected request to ${request.url}")
+            }
+        }
+        val sut = issuance(engine)
+        val rejectedFlags = mutableListOf<Boolean>()
+        val otpCallback = object : OtpCallback {
+            override suspend fun awaitEmail(): String = error("should not be called")
+            override suspend fun awaitOtp(emailHint: String?, rejected: Boolean): OtpSubmission {
+                rejectedFlags += rejected
+                return OtpSubmission.Otp(if (rejectedFlags.size == 1) "000000" else "123456")
+            }
+        }
+        val pending = TokenIssuanceResult.EmailBindingRequired(
+            bindingToken = "binding-token",
+            scope = "zeta:email-verify",
+            emailHint = "t*@e*.com",
+            bindingMode = "verify_otp",
+        )
+
+        // Act
+        val result = sut.completeEmailBinding(pending, fakeRequest(), otpCallback)
+
+        // Assert
+        assertEquals("final-token", result)
+        assertEquals(listOf(false, true), rejectedFlags)
+    }
+
+    @Test
+    fun completeEmailBinding_challengeExpiredAfterInvalidOtp_propagates() = runTest {
+        // Arrange
+        var verifyCalls = 0
+        val engine = MockEngine { request ->
+            when (request.url.toString()) {
+                VERIFY_ENDPOINT -> {
+                    verifyCalls++
+                    if (verifyCalls == 1) jsonResponse("""{"error":"invalid_otp"}""", HttpStatusCode.BadRequest) else jsonResponse("""{"error":"challenge_expired"}""", HttpStatusCode.BadRequest)
+                }
+                TOKEN_ENDPOINT -> jsonResponse(
+                    """{"access_token":"final-token","expires_in":300,"token_type":"DPoP","scope":"openid","refresh_token":"final-refresh"}""",
+                )
+                else -> error("Unexpected request to ${request.url}")
+            }
+        }
+        val sut = issuance(engine)
+        val rejectedFlags = mutableListOf<Boolean>()
+        val otpCallback = object : OtpCallback {
+            override suspend fun awaitEmail(): String = error("should not be called")
+            override suspend fun awaitOtp(emailHint: String?, rejected: Boolean): OtpSubmission {
+                rejectedFlags += rejected
+                return OtpSubmission.Otp(if (rejectedFlags.size == 1) "000000" else "123456")
+            }
+        }
+        val pending = TokenIssuanceResult.EmailBindingRequired(
+            bindingToken = "binding-token",
+            scope = "zeta:email-verify",
+            emailHint = "t*@e*.com",
+            bindingMode = "verify_otp",
+        )
+
+        // Act & Assert
+        val e = assertFailsWith<AuthenticationException> {
+            sut.completeEmailBinding(pending, fakeRequest(), otpCallback)
+        }
+        assertFalse(e is RecoverableAuthenticationException)
+        assertEquals(listOf(false, true), rejectedFlags)
     }
 
     // authorize()
@@ -567,6 +689,29 @@ class OidcTokenIssuanceTests {
         assertTrue(exception.message!!.contains("400"))
         assertTrue(exception.message!!.contains("invalid_request"))
         assertTrue(exception.message!!.contains("redirect_uri not found in entity statement"))
+    }
+
+    @Test
+    fun requestPar_throwsAuthenticationException_withServerErrorDetails_whenBodyHasUnknownFields() = runTest {
+        // Arrange
+        val engine = MockEngine {
+            respond(
+                content = """{"error":"access_denied","error_description":"denied by policy","denial_reason":"policy_denied"}""",
+                status = HttpStatusCode.Forbidden,
+                headers = headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+        }
+        val api = AuthenticationApiImpl(createClient(engine), SystemZetaClock)
+
+        // Act & Assert
+        val exception = assertFailsWith<AuthenticationException> {
+            api.requestPar(
+                endpoint = PAR_ENDPOINT,
+                parameters = Parameters.build { append("response_type", "code") },
+            )
+        }
+        assertTrue(exception.message!!.contains("access_denied"))
+        assertTrue(exception.message!!.contains("denied by policy"))
     }
 
     @Test
