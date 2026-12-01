@@ -40,8 +40,10 @@ import de.gematik.zeta.driver.core.ProxyConfig
 import de.gematik.zeta.driver.core.ProxyTarget
 import de.gematik.zeta.driver.core.oidc.MailCatcherOtpClient
 import de.gematik.zeta.driver.core.oidc.TestDriverAuthorizationLauncher
+import de.gematik.zeta.driver.core.parseLogLevel
 import de.gematik.zeta.driver.core.proxyRoutes
 import de.gematik.zeta.logging.Log
+import de.gematik.zeta.logging.ZetaLogLevel
 import de.gematik.zeta.sdk.BuildConfig
 import de.gematik.zeta.sdk.TpmConfig
 import de.gematik.zeta.sdk.ZetaInit
@@ -59,7 +61,6 @@ import de.gematik.zeta.sdk.notifications.NotificationConfig
 import de.gematik.zeta.sdk.notifications.model.ChannelStatus
 import de.gematik.zeta.sdk.storage.InMemoryStorage
 import de.gematik.zeta.sdk.storage.StorageConfig
-import io.ktor.client.plugins.logging.LogLevel
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.Url
 import io.ktor.serialization.kotlinx.json.json
@@ -108,6 +109,7 @@ public class MainActivity : ComponentActivity() {
             return
         }
         serverStarted = true
+        Log.setLogLevel(parseLogLevel(extra("LOG_LEVEL"), ZetaLogLevel.DEBUG))
 
         initializeApp()
         pushGatewayUrl = extra("PUSH_GATEWAY_URL")
@@ -119,7 +121,6 @@ public class MainActivity : ComponentActivity() {
     }
 
     private fun initializeApp() {
-        Log.initDebugLogger()
         ZetaInit.initAndroid(this)
         requestNotificationPermissionIfNeeded()
     }
@@ -129,7 +130,7 @@ public class MainActivity : ComponentActivity() {
             resource = fachdienst,
             config = BuildConfig(
                 clientName = "sdk-client",
-                productVersion = "2.0.8",
+                productVersion = "2.0.9",
                 productId = "ZETA-Test-Client",
                 storageConfig = StorageConfig.Custom(InMemoryStorage()),
                 authConfig = AuthConfig(
@@ -149,11 +150,11 @@ public class MainActivity : ComponentActivity() {
                 httpClientBuilder = createHttpClientBuilder(),
                 notificationConfig = NotificationConfig(),
                 tpmConfig = object : TpmConfig {},
+                logLevel = Log.logLevel,
             ),
         )
 
         zetaHttpClient = sdkClient.httpClient {
-            logging(LogLevel.ALL)
             disableServerValidation(true)
         }
 
@@ -231,7 +232,6 @@ public class MainActivity : ComponentActivity() {
     private fun createHttpClientBuilder() =
         ZetaHttpClientBuilder().apply {
             disableServerValidation(true)
-            logging(LogLevel.ALL)
         }
     private fun extra(name: String): String = intent.getStringExtra(name) ?: ""
 

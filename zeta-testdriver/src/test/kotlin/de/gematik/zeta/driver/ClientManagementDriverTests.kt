@@ -24,11 +24,12 @@
 
 package de.gematik.zeta.driver
 
+import de.gematik.zeta.sdk.authentication.ZetaError
 import de.gematik.zeta.sdk.authentication.identity.ClientManagementConflictException
 import de.gematik.zeta.sdk.authentication.identity.ClientManagementUnauthorizedException
 import de.gematik.zeta.sdk.authentication.identity.ClientNotFoundException
 import de.gematik.zeta.sdk.authentication.identity.ErrorBody
-import de.gematik.zeta.sdk.authentication.identity.PepError
+import de.gematik.zeta.sdk.authentication.identity.InvalidClientManagementRequestException
 import de.gematik.zeta.sdk.authentication.identity.ProblemCode
 import de.gematik.zeta.sdk.authentication.identity.ProblemDetails
 import io.ktor.client.HttpClient
@@ -57,9 +58,9 @@ class ClientManagementDriverTests {
     }
 
     @Test
-    fun pepError_isForwardedWithGuardStatus() = runTest {
-        val pepError = PepError(error = "AccessTokenInvalid", errorDescription = "missing scopes: zeta:client-management")
-        val e = ClientManagementUnauthorizedException(guardResponse(HttpStatusCode.Unauthorized), ErrorBody(pepError = pepError))
+    fun pepZetaError_isForwardedWithGuardStatus() = runTest {
+        val zetaError = ZetaError(error = "AccessTokenInvalid", errorDescription = "missing scopes: zeta:client-management")
+        val e = ClientManagementUnauthorizedException(guardResponse(HttpStatusCode.Unauthorized), ErrorBody(zetaError = zetaError))
 
         val (status, body) = clientManagementError(e)
 
@@ -68,6 +69,19 @@ class ClientManagementDriverTests {
             Json.parseToJsonElement("""{"error":"AccessTokenInvalid","error_description":"missing scopes: zeta:client-management"}"""),
             body,
         )
+    }
+
+    @Test
+    fun zetaError_isForwardedBeforeEmptyProblem() = runTest {
+        val e = InvalidClientManagementRequestException(
+            guardResponse(HttpStatusCode.BadRequest),
+            ErrorBody(problem = ProblemDetails(), zetaError = ZetaError("invalid_otp", "wrong code")),
+        )
+
+        val (status, body) = clientManagementError(e)
+
+        assertEquals(HttpStatusCode.BadRequest, status)
+        assertEquals(Json.parseToJsonElement("""{"error":"invalid_otp","error_description":"wrong code"}"""), body)
     }
 
     @Test

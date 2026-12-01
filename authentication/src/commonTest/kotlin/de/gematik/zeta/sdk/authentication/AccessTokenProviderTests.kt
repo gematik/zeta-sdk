@@ -706,6 +706,7 @@ class AccessTokenProviderImplTest {
             clock = clock,
             tpmProvider = fakeTpmProvider,
             attestationState = attestationState,
+            attestationHttpClient = { error("no HTTP call expected") },
         ) {
             override val attestationApi: AttestationApi = fakeAttestationApi
         }

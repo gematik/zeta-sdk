@@ -25,6 +25,7 @@
 package de.gematik.zeta.client.di
 
 import de.gematik.zeta.client.config.getConfig
+import de.gematik.zeta.client.config.parseLogLevel
 import de.gematik.zeta.client.data.repository.PrescriptionRepository
 import de.gematik.zeta.client.data.repository.PrescriptionRepositoryImpl
 import de.gematik.zeta.client.data.repository.SettingsRepository
@@ -35,14 +36,13 @@ import de.gematik.zeta.client.data.service.fake.FakePrescriptionService
 import de.gematik.zeta.client.data.service.http.HttpClientProvider
 import de.gematik.zeta.client.data.service.http.HttpClientProviderImpl
 import de.gematik.zeta.client.ui.otp.GuiOtpCallback
-import de.gematik.zeta.logging.Log
+import de.gematik.zeta.logging.ZetaLogLevel
 import de.gematik.zeta.platform.Platform
 import de.gematik.zeta.platform.platform
 import de.gematik.zeta.sdk.authentication.AuthMode
 import de.gematik.zeta.sdk.authentication.smb.SmbTokenProvider
 
 private const val USE_FAKE_SERVICES = false
-internal const val DEBUG_LOGGING = true
 
 public const val POPP_TOKEN_HEADER_NAME: String = "PoPP"
 
@@ -75,11 +75,6 @@ public object DIContainer {
     public val prescriptionRepository: PrescriptionRepository =
         PrescriptionRepositoryImpl(prescriptionService)
 
-    init {
-        if (DEBUG_LOGGING) {
-            Log.initDebugLogger()
-        }
-    }
     public val ENVIRONMENTS: List<String> = getUrlEnvironments()
 
     public val SMB_KEYSTORE_CREDENTIALS: SmbTokenProvider.Credentials = SmbTokenProvider.Credentials(
@@ -99,6 +94,7 @@ public object DIContainer {
     public val POPP_TOKEN: String? = getConfig("POPP_TOKEN")
     public val ASL_PROD: Boolean = "true".contentEquals((getConfig("ASL_PROD") ?: "true").lowercase())
     public val REQUIRED_OID: String? = getConfig("REQUIRED_ROLE_OID")
+    public val LOG_LEVEL: ZetaLogLevel = parseLogLevel(getConfig("LOG_LEVEL"))
 
     public val APP_BUNDLE_IDS: List<String> =
         getConfig("APP_BUNDLE_IDS")?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() } ?: emptyList()

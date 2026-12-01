@@ -41,6 +41,7 @@ import de.gematik.zeta.sdk.storage.ResourceScope
 import de.gematik.zeta.sdk.storage.SdkStorage
 import de.gematik.zeta.sdk.storage.StorageConfig
 import de.gematik.zeta.time.SystemZetaClock
+import de.gematik.zeta.time.ZetaClock
 import io.ktor.client.plugins.websocket.DefaultClientWebSocketSession
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -52,6 +53,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.time.Clock
+import kotlin.time.Instant
+
 private const val requiredRoleOid = "1.2.276.0.76.4.261"
 
 class ZetaSdkClientTests {
@@ -763,9 +766,12 @@ class ZetaSdkClientTests {
             platformProductId = createTestPlatformProductId(),
         )
     }
-    private fun buildClientWithStorage(storage: SdkStorage): ZetaSdkClient {
+    private fun buildClientWithStorage(
+        storage: SdkStorage,
+        clock: ZetaClock = SystemZetaClock,
+    ): ZetaSdkClient {
         val config = createTestBuildConfig(storage)
-        return ZetaSdk.build(resource, config)
+        return ZetaSdk.build(resource, config, clock = clock)
     }
 
     @Test
@@ -891,10 +897,11 @@ class ZetaSdkClientTests {
 
     @Test
     fun `status returns HAS_ACCESS_AND_REFRESH_TOKEN when expiry is in the future by 1 second`() = runTest {
+        val now = Instant.fromEpochSeconds(1_700_000_000)
         val storage = InMemoryStorage()
-        val client = buildClientWithStorage(storage)
+        val client = buildClientWithStorage(storage, clock = { now })
         setupRegistration(storage)
-        setupTokens(storage, expiresAt = Clock.System.now().epochSeconds + 1)
+        setupTokens(storage, expiresAt = now.epochSeconds + 1, refreshExpiresAt = now.epochSeconds + 3600)
 
         val result = client.status()
 
@@ -1115,15 +1122,16 @@ class ZetaSdkClientTests {
     @Test
     fun `status returns HAS_REFRESH_TOKEN when access token expired but refresh token still valid by 1 second`() = runTest {
         // Arrange
+        val now = Instant.fromEpochSeconds(1_700_000_000)
         val storage = InMemoryStorage()
-        val client = buildClientWithStorage(storage)
+        val client = buildClientWithStorage(storage, clock = { now })
         setupRegistration(storage)
         setupTokens(
             storage,
             accessToken = "access-token",
             refreshToken = "refresh-token",
-            expiresAt = Clock.System.now().epochSeconds - 60,
-            refreshExpiresAt = Clock.System.now().epochSeconds + 1,
+            expiresAt = now.epochSeconds - 60,
+            refreshExpiresAt = now.epochSeconds + 1,
         )
 
         // Act
@@ -1154,6 +1162,22 @@ class ZetaSdkClientTests {
         // Assert
         assertTrue(result.isSuccess)
         assertEquals(SdkStatus.HAS_ACCESS_AND_REFRESH_TOKEN, result.getOrThrow())
+    }
+
+    @Test
+    fun `status treats access token expiring exactly now as expired`() = runTest {
+        // Arrange
+        val now = Instant.fromEpochSeconds(1_700_000_000)
+        val storage = InMemoryStorage()
+        val client = buildClientWithStorage(storage, clock = { now })
+        setupRegistration(storage)
+        setupTokens(storage, expiresAt = now.epochSeconds, refreshExpiresAt = now.epochSeconds + 3600)
+
+        // Act
+        val result = client.status()
+
+        // Assert
+        assertEquals(SdkStatus.HAS_REFRESH_TOKEN, result.getOrThrow())
     }
 
     private val resourceScope = ResourceScope(resource, listOf(scope))

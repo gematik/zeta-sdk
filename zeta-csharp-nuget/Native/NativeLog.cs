@@ -23,6 +23,7 @@
  */
 
  using System.Runtime.InteropServices;
+using ZetaSdk.Config;
 
 [StructLayout(LayoutKind.Sequential)]
 internal struct NativeLogVTable
@@ -30,6 +31,19 @@ internal struct NativeLogVTable
     public IntPtr context;
     public IntPtr log;
     public int    logLevel;
+}
+
+internal static class NativeLogLevel
+{
+    internal static int From(ZetaLogLevel level) => level switch
+    {
+        ZetaLogLevel.Debug => 0,
+        ZetaLogLevel.Info  => 1,
+        ZetaLogLevel.Warn  => 2,
+        ZetaLogLevel.Error => 3,
+        ZetaLogLevel.None  => 4,
+        _                  => 3,
+    };
 }
 
 internal sealed class CustomLogHandle
@@ -43,7 +57,7 @@ internal sealed class CustomLogHandle
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     private delegate void LogDelegate(IntPtr ctx, IntPtr level, IntPtr tag, IntPtr message);
 
-    public CustomLogHandle(Action<string, string?, string> logger, int logLevel = 0)
+    public CustomLogHandle(Action<string, string?, string> logger)
     {
         _selfHandle = GCHandle.Alloc(this);
 
@@ -59,7 +73,6 @@ internal sealed class CustomLogHandle
         {
             context = IntPtr.Zero,
             log     = Marshal.GetFunctionPointerForDelegate(_log),
-            logLevel = (int)logLevel
         };
 
         VTablePtr = Marshal.AllocHGlobal(Marshal.SizeOf<NativeLogVTable>());

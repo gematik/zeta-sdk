@@ -28,6 +28,7 @@ import de.gematik.zeta.driver.core.DriverConfig
 import de.gematik.zeta.driver.core.DriverSession
 import de.gematik.zeta.driver.core.ProxyConfig
 import de.gematik.zeta.driver.core.ProxyTarget
+import de.gematik.zeta.driver.core.parseLogLevel
 import de.gematik.zeta.driver.core.popp.PoppGeneratorConfig
 import de.gematik.zeta.driver.core.popp.SmcbActorReader
 import de.gematik.zeta.driver.core.popp.defaultPoppTokenProvider
@@ -49,7 +50,6 @@ import de.gematik.zeta.sdk.authentication.smb.SmbTokenProvider
 import de.gematik.zeta.sdk.network.http.client.ZetaHttpClientBuilder
 import de.gematik.zeta.sdk.storage.InMemoryStorage
 import de.gematik.zeta.sdk.storage.StorageConfig
-import io.ktor.client.plugins.logging.LogLevel
 import io.ktor.http.HttpStatusCode
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.install
@@ -69,7 +69,8 @@ private const val NATIVE_PROXY_PREFIX = "/nativeproxy"
 private const val NATIVE_DRIVER_API_PREFIX = "/nativedriver-api"
 
 public fun main() {
-    Log.setLogLevel(ZetaLogLevel.WARN)
+    Log.setLogLevel(parseLogLevel(env("LOG_LEVEL"), ZetaLogLevel.DEBUG))
+
     val fachdienstUrl = requireNotNull(getenv("FACHDIENST_URL")?.toKString()) {
         "FACHDIENST_URL is required"
     }
@@ -188,7 +189,7 @@ private fun buildSdk(fachdienstUrl: String, disableTlsVerification: Boolean, caP
         resource = fachdienstUrl,
         BuildConfig(
             productId = "test-proxy",
-            productVersion = "2.0.8",
+            productVersion = "2.0.9",
             clientName = "sdk-client",
             storageConfig = StorageConfig.Custom(InMemoryStorage()),
             tpmConfig = object : TpmConfig {},
@@ -208,9 +209,9 @@ private fun buildSdk(fachdienstUrl: String, disableTlsVerification: Boolean, caP
             ),
             platformProductId = getPlatformProduct(),
             ZetaHttpClientBuilder()
-                .logging(LogLevel.ALL)
                 .addCaPem(caPem)
                 .disableServerValidation(disableTlsVerification),
+            logLevel = Log.logLevel,
         ),
     )
 }

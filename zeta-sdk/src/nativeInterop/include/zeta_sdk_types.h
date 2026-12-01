@@ -28,6 +28,14 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#if defined(__cplusplus) && __cplusplus >= 201402L
+#define ZETA_SDK_DEPRECATED(msg) [[deprecated(msg)]]
+#elif defined(__GNUC__) || defined(__clang__)
+#define ZETA_SDK_DEPRECATED(msg) __attribute__((deprecated(msg)))
+#else
+#define ZETA_SDK_DEPRECATED(msg)
+#endif
+
 /**
  * @file zeta_sdk_api.h
  * @brief ZETA SDK C API
@@ -264,8 +272,9 @@ typedef struct {
      */
     ZetaSdk_LogCallback log;
     /**
-    * Minimum log level the SDK will emit. Messages below this level are suppressed.
-    */
+     * @deprecated Use ZetaSdk_BuildConfig.logLevel. Used only when ZetaSdk_BuildConfig.logLevel is NULL.
+     */
+    ZETA_SDK_DEPRECATED("Use ZetaSdk_BuildConfig.logLevel")
     ZetaSdk_LogLevel    logLevel;
 } ZetaSdk_LogVTable;
 
@@ -345,6 +354,7 @@ typedef struct {
     ZetaSdk_ProxyConfig*   proxyConfig;    /**< Optional proxy configuration. Pass NULL to disable proxy. */
     ZetaSdk_SecurityConfig* securityConfig; /**< Optional TLS/certificate validation configuration. NULL = strict default validation (system trust store, full chain/SAN/revocation checks). */
     ZetaSdk_NetworkConfig*  networkConfig;  /**< Optional. NULL = SDK defaults for all timeouts/retries. */
+    ZetaSdk_LogLevel*       logLevel;       /**< Optional level for SDK messages and HTTP logs, with or without logVTable. NULL = logVTable->logLevel if logVTable is set, else ERROR. DEBUG also logs HTTP headers and bodies, including tokens. */
 } ZetaSdk_BuildConfig;
 
 

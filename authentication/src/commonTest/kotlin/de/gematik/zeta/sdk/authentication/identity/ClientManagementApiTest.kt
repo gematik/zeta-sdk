@@ -27,6 +27,7 @@ package de.gematik.zeta.sdk.authentication.identity
 import de.gematik.zeta.sdk.authentication.DpopProvider
 import de.gematik.zeta.sdk.authentication.HttpAuthHeaders
 import de.gematik.zeta.sdk.authentication.ScopedAccessTokenProvider
+import de.gematik.zeta.sdk.authentication.ZetaError
 import de.gematik.zeta.sdk.authentication.identity.models.ClientManagementScopes
 import de.gematik.zeta.sdk.authentication.identity.models.RegisteredClient
 import de.gematik.zeta.sdk.network.http.client.ZetaHttpClient
@@ -51,6 +52,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -209,6 +211,17 @@ class ClientManagementApiTest {
         val e = assertFailsWith<InvalidClientManagementRequestException> { api.verifyEmailChange("000000") }
 
         assertEquals(ProblemCode.INVALID_CODE, e.problem?.code)
+        assertNull(e.zetaError)
+    }
+
+    @Test
+    fun verifyEmailChange_invalidOtp_mapsToInvalidRequestWithZetaError() = runTest {
+        val api = api(Reply(HttpStatusCode.BadRequest, """{"error":"invalid_otp","error_description":"wrong code"}"""))
+
+        val e = assertFailsWith<InvalidClientManagementRequestException> { api.verifyEmailChange("000000") }
+
+        assertEquals(ZetaError("invalid_otp", "wrong code"), e.zetaError)
+        assertTrue(e.message!!.contains("wrong code"))
     }
 
     @Test
@@ -379,7 +392,7 @@ class ClientManagementApiTest {
     }
 
     @Test
-    fun unauthorized_byPep_carriesPepError() = runTest {
+    fun unauthorized_byPep_carriesZetaError() = runTest {
         val pepBody = """{"error":"AccessTokenInvalid","error_description":"access token invalid: missing scopes: zeta:client-management","error_uri":"https://guard.example.com/doc/errors/AccessTokenInvalid.html"}"""
         val api = api(
             Reply(HttpStatusCode.Unauthorized, pepBody, pepOrigin = true),
@@ -389,12 +402,12 @@ class ClientManagementApiTest {
         val e = assertFailsWith<ClientManagementUnauthorizedException> { api.listClients() }
 
         assertEquals(
-            PepError(
+            ZetaError(
                 error = "AccessTokenInvalid",
                 errorDescription = "access token invalid: missing scopes: zeta:client-management",
                 errorUri = "https://guard.example.com/doc/errors/AccessTokenInvalid.html",
             ),
-            e.pepError,
+            e.zetaError,
         )
         assertNull(e.problem)
     }
@@ -409,16 +422,26 @@ class ClientManagementApiTest {
         val e = assertFailsWith<ClientManagementUnauthorizedException> { api.listClients() }
 
         assertEquals(ProblemCode.UNAUTHORIZED, e.problem?.code)
-        assertNull(e.pepError)
+        assertNull(e.zetaError)
     }
 
     @Test
-    fun pepErrorBody_withoutPepOriginHeader_isNotTakenAsPepError() = runTest {
+    fun zetaErrorBody_withoutPepOriginHeader_isParsedAsZetaError() = runTest {
         val api = api(Reply(HttpStatusCode.InternalServerError, """{"error":"x","error_description":"y"}"""))
 
         val e = assertFailsWith<UnexpectedClientManagementException> { api.listClients() }
 
-        assertNull(e.pepError)
+        assertEquals(ZetaError("x", "y"), e.zetaError)
+    }
+
+    @Test
+    fun pepOriginBody_isParsedAsZetaErrorOnly() = runTest {
+        val api = api(Reply(HttpStatusCode.Forbidden, """{"error":"insufficient_scope","error_description":"d"}""", pepOrigin = true))
+
+        val e = assertFailsWith<ClientManagementForbiddenException> { api.listClients() }
+
+        assertEquals(ZetaError("insufficient_scope", "d"), e.zetaError)
+        assertNull(e.problem)
     }
 
     @Test

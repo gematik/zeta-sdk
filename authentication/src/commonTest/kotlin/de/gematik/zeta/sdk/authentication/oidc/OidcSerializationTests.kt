@@ -262,41 +262,6 @@ class OidcSerializationTests {
     }
 
     @Test
-    fun oidcErrorResponse_roundTripsBothFields_whenDescriptionPresent() {
-        val original = OidcErrorResponse(error = "invalid_request", errorDescription = "missing code_verifier")
-
-        // Act
-        val encoded = json.encodeToString(OidcErrorResponse.serializer(), original)
-        val decoded = json.decodeFromString(OidcErrorResponse.serializer(), encoded)
-
-        // Assert
-        assertEquals(setOf("error", "error_description"), keysOf(encoded))
-        assertEquals(original, decoded)
-    }
-
-    @Test
-    fun oidcErrorResponse_omitsDescription_whenNull() {
-        val original = OidcErrorResponse(error = "invalid_client")
-
-        // Act
-        val encoded = json.encodeToString(OidcErrorResponse.serializer(), original)
-
-        // Assert
-        assertEquals(setOf("error"), keysOf(encoded))
-        assertNull(json.decodeFromString(OidcErrorResponse.serializer(), encoded).errorDescription)
-    }
-
-    @Test
-    fun oidcErrorResponse_throws_whenErrorFieldMissing() {
-        val body = """{"error_description":"something went wrong"}"""
-
-        // Act & Assert
-        assertFailsWith<Exception> {
-            json.decodeFromString(OidcErrorResponse.serializer(), body)
-        }
-    }
-
-    @Test
     fun parResponse_roundTripsRequestUriAndExpiresIn() {
         val original = ParResponse(requestUri = "urn:ietf:params:oauth:request_uri:abc123", expiresIn = 60)
 

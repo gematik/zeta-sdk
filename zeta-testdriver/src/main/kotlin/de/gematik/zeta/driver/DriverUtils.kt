@@ -176,7 +176,7 @@ public fun newSdk(
         resource = fachdienstUrl,
         BuildConfig(
             "test-proxy",
-            "2.0.8",
+            "2.0.9",
             "sdk-client",
             StorageConfig.Custom(storage),
             object : TpmConfig {},
@@ -191,7 +191,6 @@ public fun newSdk(
             ZetaHttpClientBuilder()
                 .timeouts(20000, 20000)
                 .disableServerValidation(config.disableTlsVerification)
-                .logging(Log.logLevel.toKtorLogLevel())
                 .contentNegotiation(true)
                 .apply {
                     customCaPems.forEach { pem ->
@@ -202,6 +201,7 @@ public fun newSdk(
             // Lazy: the client and NS discovery only materialise on first notification call,
             // so existing proxy/control flows are unaffected. Defaults target `/push/v1`.
             notificationConfig = NotificationConfig(),
+            logLevel = Log.logLevel,
         ),
     )
 }

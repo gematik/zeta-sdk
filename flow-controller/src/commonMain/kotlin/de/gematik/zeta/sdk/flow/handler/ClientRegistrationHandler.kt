@@ -55,6 +55,9 @@ open class ClientRegistrationHandler(
     private val clientName: String,
     private val regApi: ClientRegistrationApi,
     private val tpmProvider: TpmProvider,
+    private val productId: String,
+    private val productVersion: String,
+    private val platform: String,
     private val redirectUris: List<String> = emptyList(),
     private val maxRetries: Int = 3,
     private val deviceAttestor: DeviceAttestor? = null,
@@ -136,7 +139,14 @@ open class ClientRegistrationHandler(
         val nonce = regApi.fetchNonce(nonceEndpoint)
         // signWithClientKey is SHA256withECDSA over its input, which is what the guard verifies; DER on the wire
         val signedHashPukClientSig = joseToDerEcdsa(tpmProvider.signWithClientKey(softwareProofMessage(clientKey.jwk, nonce)))
-        return buildSoftwareRegistrationRequest(clientName, clientKey.jwk, nonce, signedHashPukClientSig, redirectUris)
+        return buildSoftwareRegistrationRequest(
+            clientName,
+            clientKey.jwk,
+            nonce,
+            signedHashPukClientSig,
+            redirectUris,
+            ProductInfo(productId, productVersion, platform),
+        )
     }
 
     private suspend fun fastPath(

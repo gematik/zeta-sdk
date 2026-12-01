@@ -24,6 +24,8 @@
 
 package de.gematik.zeta.sdk
 
+import de.gematik.zeta.logging.Log
+import de.gematik.zeta.logging.ZetaLogLevel
 import de.gematik.zeta.sdk.ZetaSdk.clearRegistration
 import de.gematik.zeta.sdk.ZetaSdk.forget
 import de.gematik.zeta.sdk.asl.EstablishedSession
@@ -55,6 +57,7 @@ import io.ktor.client.plugins.websocket.DefaultClientWebSocketSession
 import io.ktor.http.Cookie
 import io.ktor.http.Url
 import kotlinx.coroutines.test.runTest
+import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -72,6 +75,12 @@ class ZetaSdkTest {
     private val scope = "scope"
     private val resourceScope = ResourceScope(resource, listOf(scope))
     private val storage = InMemoryStorage()
+
+    @AfterTest
+    fun resetLog() {
+        Log.clearDestinations()
+        Log.setLogLevel(ZetaLogLevel.ERROR)
+    }
 
     private fun buildClient(): ZetaSdkClient = ZetaSdk.build(
         resource,
@@ -226,6 +235,22 @@ class ZetaSdkTest {
 
         // Assert
         assertNotNull(client)
+    }
+
+    @Test
+    fun build_withoutLogLevel_keepsGlobalLevel() {
+        Log.setLogLevel(ZetaLogLevel.WARN)
+
+        ZetaSdk.build(resource, createTestBuildConfig())
+
+        assertEquals(ZetaLogLevel.WARN, Log.logLevel)
+    }
+
+    @Test
+    fun build_setsLogLevel() {
+        ZetaSdk.build(resource, createTestBuildConfig().copy(logLevel = ZetaLogLevel.DEBUG))
+
+        assertEquals(ZetaLogLevel.DEBUG, Log.logLevel)
     }
 
     @Test
@@ -814,6 +839,33 @@ class ZetaSdkTest {
         client.storeAuthServer(apiVersions = null)
 
         assertTrue(client.omitApplePlatformProductIdInSoftwarePosture())
+    }
+
+    @Test
+    fun build_withoutLogLevel_keepsDebugLoggerLevel() {
+        Log.initDebugLogger()
+
+        ZetaSdk.build(resource, createTestBuildConfig())
+
+        assertEquals(ZetaLogLevel.DEBUG, Log.logLevel)
+    }
+
+    @Test
+    fun build_withLogLevel_overridesEarlierSetLogLevel() {
+        Log.setLogLevel(ZetaLogLevel.DEBUG)
+
+        ZetaSdk.build(resource, createTestBuildConfig().copy(logLevel = ZetaLogLevel.WARN))
+
+        assertEquals(ZetaLogLevel.WARN, Log.logLevel)
+    }
+
+    @Test
+    fun setLogLevel_afterBuild_changesGlobalLevel() {
+        ZetaSdk.build(resource, createTestBuildConfig().copy(logLevel = ZetaLogLevel.INFO))
+
+        Log.setLogLevel(ZetaLogLevel.ERROR)
+
+        assertEquals(ZetaLogLevel.ERROR, Log.logLevel)
     }
 
     private fun apiVersion(major: Int) =

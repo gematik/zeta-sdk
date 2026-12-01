@@ -54,8 +54,8 @@ import interop.ZetaSdk_Client
 import interop.ZetaSdk_HttpClient
 import interop.ZetaSdk_HttpHeader
 import interop.ZetaSdk_HttpResponse
+import interop.ZetaSdk_LogLevel
 import interop.ZetaSdk_StorageVTable
-import io.ktor.client.plugins.logging.LogLevel
 import kotlinx.cinterop.ByteVar
 import kotlinx.cinterop.COpaquePointer
 import kotlinx.cinterop.CPointer
@@ -76,6 +76,7 @@ import kotlinx.cinterop.ptr
 import kotlinx.cinterop.readBytes
 import kotlinx.cinterop.staticCFunction
 import kotlinx.cinterop.toKString
+import kotlinx.cinterop.value
 import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -240,9 +241,8 @@ fun ZetaSdk_buildSdkClient(
                         }
                     }
                 }
-                .contentNegotiation(true)
-                .logging(LogLevel.ALL),
-
+                .contentNegotiation(true),
+            logLevel = zetaLogLevelOf(cBuildConfig.logLevel?.pointed?.value ?: cBuildConfig.logVTable?.pointed?.logLevel),
         ),
     )
 
@@ -265,16 +265,16 @@ private fun buildStorageConfig(cStorageConfig: interop.ZetaSdk_StorageConfig): S
     }
 }
 
+private fun zetaLogLevelOf(cLevel: ZetaSdk_LogLevel?): ZetaLogLevel = when (cLevel) {
+    ZETA_LOG_LEVEL_DEBUG -> ZetaLogLevel.DEBUG
+    ZETA_LOG_LEVEL_INFO -> ZetaLogLevel.INFO
+    ZETA_LOG_LEVEL_WARN -> ZetaLogLevel.WARN
+    ZETA_LOG_LEVEL_NONE -> ZetaLogLevel.NONE
+    else -> ZetaLogLevel.ERROR
+}
+
 private fun setupLogger(cBuildConfig: interop.ZetaSdk_BuildConfig) {
     cBuildConfig.logVTable?.let { vtable ->
-        val level = when (vtable.pointed.logLevel) {
-            ZETA_LOG_LEVEL_DEBUG -> ZetaLogLevel.DEBUG
-            ZETA_LOG_LEVEL_INFO -> ZetaLogLevel.INFO
-            ZETA_LOG_LEVEL_WARN -> ZetaLogLevel.WARN
-            ZETA_LOG_LEVEL_NONE -> ZetaLogLevel.NONE
-            else -> ZetaLogLevel.ERROR
-        }
-        Log.setLogLevel(level)
         Log.setLogger(object : ZetaLogger {
             override fun i(tag: String?, message: () -> String, throwable: Throwable?) {
                 memScoped {
@@ -394,7 +394,6 @@ fun ZetaSdk_buildHttpClient(
     // asStableRef<>().get() cannot be replaced with [] operator as it is not available on StableRef
     val zetaSdkClient = sdkClient.pointed.zetaSdkClient!!.asStableRef<ZetaSdkClient>().get()
     val zetaHttpClient = zetaSdkClient.httpClient {
-        logging(LogLevel.ALL)
         disableServerValidation(globalHttpSecurityConfig.disableServerValidation)
         globalHttpSecurityConfig.additionalCaPem.forEach { pem ->
             addCaPem(pem)

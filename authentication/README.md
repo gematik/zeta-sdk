@@ -179,7 +179,7 @@ contains the scope `zeta:email-binding` and no refresh token.
 
 1. If `binding_mode == "collect_email"`: ask the app for the email via `otpCallback.awaitEmail()` and `POST {issuer}/zeta/identity/bind-email` (response: `challenge_type=email_otp`, `email_hint`). Otherwise an email is already known and the OTP was sent.
 2. OTP loop via `otpCallback.awaitOtp(emailHint, rejected)`:
-   * `OtpSubmission.Otp(code)` -> `POST .../bind-email/verify` with `code` and `verify_type=email_otp`; on `status=bound` the loop ends, on a recoverable error the user is re-prompted with `rejected=true`.
+   * `OtpSubmission.Otp(code)` -> `POST .../bind-email/verify` with `code` and `verify_type=email_otp`; on `status=bound` the loop ends, on `400` with `error` `invalid_otp` (`InvalidOtpException`) or on `401`, the user is re-prompted with `rejected=true`.
    * `OtpSubmission.Resend` -> `POST .../bind-email/resend`.
 3. The binding token is exchanged (`grant_type=urn:ietf:params:oauth:grant-type:token-exchange`, `subject_token_type=access_token`, same DPoP key) for the final access + refresh token, which are persisted.
 
@@ -208,7 +208,7 @@ of the guard, `https://{guardHost}/zeta` (same host as the Fachdienst routes):
 | `listClients()`           | `GET /clients`                                            | `200` `[RegisteredClient]`    |
 | `deleteClient(id)`        | `DELETE /clients/{client_id}`                             | `204`                         |
 
-Errors are thrown as `ClientManagementException` subclasses with the error body in `pepError` (rejected by the PEP) or `problem` (rejected by the authorization server).
+Errors are thrown as `ClientManagementException` subclasses with the error body in `zetaError` (zeta-error body from the PEP or the guard, e.g. `invalid_otp` on a wrong e-mail-change code; the `zeta-error-origin` header of `response` tells which) or `problem` (problem+json from the authorization server).
 
 Schema → model mapping (`components.schemas`):
 
@@ -220,7 +220,7 @@ Schema → model mapping (`components.schemas`):
 | `EmailStatus` (`status: verified`)        | `ChangeEmailResponse.Verified`              | —                                                             |
 | `ChallengeInfo`                           | `EmailChallenge`                            | `challenge_type: ChallengeType`, `email_hint?`                |
 | `ClientSummary`                           | `models.RegisteredClient`                   | `client_id`, `name`                                           |
-| `PepError`                                | `PepError`                                  | `error`, `error_description`, `error_uri?`                    |
+| `zeta-error.yaml`                         | `ZetaError`                                 | `error`, `error_description?`, `error_uri?`                   |
 | `Problem`                                 | `ProblemDetails`                            | `status?`, `code?: ProblemCode`, `title?`, `detail?` (nullable on purpose so an incomplete error body is not lost) |
 | form `verify_type`                        | `VerifyType`                                | `email_otp`                                                   |
 

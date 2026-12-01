@@ -30,6 +30,7 @@ import de.gematik.zeta.client.di.DIContainer.ASL_PROD
 import de.gematik.zeta.client.di.DIContainer.AUTH_MODE
 import de.gematik.zeta.client.di.DIContainer.CUSTOM_SMCB_ENABLED
 import de.gematik.zeta.client.di.DIContainer.DISABLE_SERVER_VALIDATION
+import de.gematik.zeta.client.di.DIContainer.LOG_LEVEL
 import de.gematik.zeta.client.di.DIContainer.OIDC_IDP_ALIAS
 import de.gematik.zeta.client.di.DIContainer.OIDC_IDP_ISS
 import de.gematik.zeta.client.di.DIContainer.REQUIRED_OID
@@ -64,7 +65,6 @@ import de.gematik.zeta.sdk.notifications.NotificationConfig
 import de.gematik.zeta.sdk.notifications.model.Channel
 import de.gematik.zeta.sdk.notifications.model.HistoricNotification
 import de.gematik.zeta.sdk.storage.StorageConfig
-import io.ktor.client.plugins.logging.LogLevel
 import kotlin.io.encoding.Base64
 
 public interface HttpClientProvider {
@@ -206,7 +206,6 @@ public class HttpClientProviderImpl(
     private fun prepareHttpClient(url: String): ZetaHttpClient {
         val httpClientBuilder = ZetaHttpClientBuilder().apply {
             disableServerValidation(tlsValidationDisabled)
-            logging(LogLevel.ALL)
         }
 
         val tokenProvider = when (authMode) {
@@ -219,7 +218,7 @@ public class HttpClientProviderImpl(
             resource = url,
             config = BuildConfig(
                 demoClient,
-                productVersion = "2.0.8",
+                productVersion = "2.0.9",
                 "demo-client",
                 StorageConfig.Default(STORAGE_AES_KEY),
                 object : TpmConfig {},
@@ -233,6 +232,7 @@ public class HttpClientProviderImpl(
                 ),
                 platformProductId(demoClient),
                 httpClientBuilder,
+                logLevel = LOG_LEVEL,
                 notificationConfig = NotificationConfig(),
             ),
         )

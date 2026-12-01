@@ -26,6 +26,7 @@ package de.gematik.zeta.client.ui.hello
 
 import com.ensody.reactivestate.test.contextualBackgroundScope
 import de.gematik.zeta.client.data.repository.HelloZetaRepository
+import de.gematik.zeta.sdk.authentication.ZetaError
 import de.gematik.zeta.sdk.authentication.identity.ChallengeType
 import de.gematik.zeta.sdk.authentication.identity.ChangeEmailResponse
 import de.gematik.zeta.sdk.authentication.identity.EmailChallenge
@@ -276,6 +277,30 @@ class HelloZetaViewModelTest {
         advanceUntilIdle()
 
         assertEquals(HelloZetaViewModel.EmailOtpPrompt(emailHint = "n***@example.de", rejected = true), viewModel.emailOtpPrompt.value)
+    }
+
+    @Test
+    fun verifyEmailChange_invalidOtp_keepsPromptOpenAsRejected() = testScope.runTest {
+        openOtpPrompt()
+        coEvery { mockRepository.verifyEmailChange("000000") } throws
+            InvalidClientManagementRequestException(mockk<HttpResponse>(relaxed = true), ErrorBody(zetaError = ZetaError(ZetaError.INVALID_OTP)))
+
+        viewModel.verifyEmailChange("000000")
+        advanceUntilIdle()
+
+        assertEquals(HelloZetaViewModel.EmailOtpPrompt(emailHint = "n***@example.de", rejected = true), viewModel.emailOtpPrompt.value)
+    }
+
+    @Test
+    fun verifyEmailChange_otherBadRequest_doesNotMarkRejected() = testScope.runTest {
+        openOtpPrompt()
+        coEvery { mockRepository.verifyEmailChange("000000") } throws
+            InvalidClientManagementRequestException(mockk<HttpResponse>(relaxed = true), ErrorBody(zetaError = ZetaError("challenge_expired")))
+
+        viewModel.verifyEmailChange("000000")
+        advanceUntilIdle()
+
+        assertEquals(HelloZetaViewModel.EmailOtpPrompt(emailHint = "n***@example.de"), viewModel.emailOtpPrompt.value)
     }
 
     @Test

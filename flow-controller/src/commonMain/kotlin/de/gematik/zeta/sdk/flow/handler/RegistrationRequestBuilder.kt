@@ -67,9 +67,22 @@ internal fun buildSoftwareRegistrationRequest(
     nonce: String,
     signedHashPukClientSig: ByteArray,
     redirectUris: List<String>,
+    productInfo: ProductInfo,
 ) = ClientRegistrationRequest.Software(
     metadata(clientName, clientKeyJwk, redirectUris),
-    SoftwareAttestation(nonce = nonce, signedHashPukClientSig = popB64Url(signedHashPukClientSig)),
+    SoftwareAttestation(
+        nonce = nonce,
+        signedHashPukClientSig = popB64Url(signedHashPukClientSig),
+        productId = productInfo.productId,
+        productVersion = productInfo.productVersion,
+        platform = productInfo.platform,
+    ),
+)
+
+internal data class ProductInfo(
+    val productId: String,
+    val productVersion: String,
+    val platform: String,
 )
 
 internal fun buildHardwareRegistrationRequest(

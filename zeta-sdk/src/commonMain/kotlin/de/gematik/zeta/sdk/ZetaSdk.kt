@@ -110,9 +110,10 @@ private const val CLIENT_MANAGEMENT_BASE_PATH = "/zeta"
  * val client = ZetaSdk.httpClient {
  *   timeouts(connectMs = 2_000, requestMs = 10_000)
  *   retry(setOf(HttpStatusCode.ServiceUnavailable, HttpStatusCode.NotFound), maxRetries = 3, onlyIdempotent = true)
- *   logLevel(LogLevel.INFO)
  * }
  * ```
+ *
+ * The log level for SDK messages and HTTP logs comes from [BuildConfig.logLevel].
  */
 
 object ZetaSdk {
@@ -211,8 +212,9 @@ class ZetaSdkClientImpl(
 
     init {
         cfg.logger?.let { Log.setLogger(it) }
+        cfg.logLevel?.let { Log.setLogLevel(it) }
     }
-
+    private val effectiveLogLevel = cfg.logLevel ?: Log.logLevel
     private val hardwareAttestation: HardwareAttestation? = platformHardwareAttestation(attestationState)
 
     internal val omitApplePlatformProductIdInSoftwarePosture: suspend () -> Boolean = {
@@ -230,6 +232,10 @@ class ZetaSdkClientImpl(
                 cookieStorage = compositeCookieStorage,
             )
             .clock(clock)
+            .apply {
+                httpLogLevelFor(cfg.logLevel, cfg.httpClientBuilder != null, effectiveLogLevel)
+                    ?.let { logging(it) }
+            }
 
     private val revocationHttpClient: ZetaHttpClient =
         baseHttpClientBuilder
@@ -261,6 +267,10 @@ class ZetaSdkClientImpl(
         }
     }
 
+    private val attestationHttpClient: ZetaHttpClient by lazy {
+        ZetaHttpClientBuilder().logging(effectiveLogLevel.toHttpLogLevel()).build()
+    }
+
     private var clientRegistrationApiClient: ZetaHttpClient? = null
     private var authApiClient: ZetaHttpClient? = null
     private var aslApiClient: ZetaHttpClient? = null
@@ -279,6 +289,9 @@ class ZetaSdkClientImpl(
             cfg.clientName,
             ClientRegistrationApiImpl(httpClientBuilder.build().also { clientRegistrationApiClient = it }),
             tpmProvider,
+            productId = cfg.productId,
+            productVersion = cfg.productVersion,
+            platform = cfg.platformProductId.platform,
             redirectUris = redirectUris,
             deviceAttestor = deviceAttestor,
             attestationState = attestationState,
@@ -300,6 +313,7 @@ class ZetaSdkClientImpl(
             hardwareAttestation?.postureBuilder,
             attestationState,
             omitApplePlatformProductIdInSoftwarePosture,
+            attestationHttpClient = { attestationHttpClient },
         )
         EnsureAccessTokenHandler(
             accessTokenProvider,
@@ -369,6 +383,7 @@ class ZetaSdkClientImpl(
                     hardwareAttestation?.postureBuilder,
                     attestationState,
                     omitApplePlatformProductIdInSoftwarePosture,
+                    attestationHttpClient = { attestationHttpClient },
                 )
             },
             endpoints = {
@@ -462,6 +477,7 @@ class ZetaSdkClientImpl(
                     hardwareAttestation?.postureBuilder,
                     attestationState,
                     omitApplePlatformProductIdInSoftwarePosture,
+                    attestationHttpClient = { attestationHttpClient },
                 )
             },
             persistentStorage = clientManagementAuthStorage,

@@ -35,7 +35,7 @@ var config = new ZetaClientConfig
 {
     Resource       = Env("FACHDIENST_URL"),
     ProductId      = "ZETA-Test-Client",
-    ProductVersion = "2.0.8",
+    ProductVersion = "2.0.9",
     ClientName     = "sdk-client",
     Storage = new ZetaStorageConfig
     {
@@ -67,10 +67,7 @@ var config = new ZetaClientConfig
      {
          Console.WriteLine($"[{level}] [{tag ?? "Zeta"}] {message}");
      },
-     LogLevel = Enum.TryParse<ZetaLogLevel>(
-         Environment.GetEnvironmentVariable("LOG_LEVEL"),
-         ignoreCase: true,
-         out var logLevel) ? logLevel : ZetaLogLevel.Info,
+     LogLevel = ParseLogLevel(Env("LOG_LEVEL")),
      Security = new SecurityConfig
       {
           /*AdditionalCaPem = [
@@ -228,3 +225,12 @@ Environment.Exit(failed ? 1 : 0);
 
 static string Env(string key, string fallback = "")
     => Environment.GetEnvironmentVariable(key) ?? fallback;
+
+static ZetaLogLevel ParseLogLevel(string raw)
+{
+    if (string.IsNullOrWhiteSpace(raw)) return ZetaLogLevel.Info;
+    var name = Enum.GetNames<ZetaLogLevel>().FirstOrDefault(n => n.Equals(raw.Trim(), StringComparison.OrdinalIgnoreCase));
+    if (name != null) return Enum.Parse<ZetaLogLevel>(name);
+    Console.Error.WriteLine($"Unknown LOG_LEVEL '{raw}', using Info");
+    return ZetaLogLevel.Info;
+}

@@ -68,7 +68,7 @@ class ClientRegistrationApiImplTest {
 
     private val nonce = "AAECAwQFBgcICQoLDA0ODw"
 
-    private fun request() = ClientRegistrationRequest.Software(metadata, SoftwareAttestation(nonce = nonce, signedHashPukClientSig = "sig"))
+    private fun request() = ClientRegistrationRequest.Software(metadata, SoftwareAttestation(nonce = nonce, signedHashPukClientSig = "sig", platform = "linux", productId = "test", productVersion = "2.0.0"))
 
     private fun sentBody(engine: MockEngine) = (engine.requestHistory.single().body as TextContent).text
 
@@ -135,7 +135,7 @@ class ClientRegistrationApiImplTest {
     fun register_sendsRedirectUris_whenPresent() = runTest {
         val engine = json("""{"client_id":"cid"}""", HttpStatusCode.Created)
         val mobile = metadata.copy(redirectUris = listOf("https://app.example.com/cb/app/app"))
-        api(engine).register(endpoint, ClientRegistrationRequest.Software(mobile, SoftwareAttestation(nonce, "sig")))
+        api(engine).register(endpoint, ClientRegistrationRequest.Software(mobile, SoftwareAttestation(nonce = nonce, signedHashPukClientSig = "sig", platform = "linux", productId = "test", productVersion = "2.0.0")))
         assertTrue(sentBody(engine).contains("\"redirect_uris\":[\"https://app.example.com/cb/app/app\"]"))
     }
 

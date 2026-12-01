@@ -24,25 +24,26 @@
 
 package de.gematik.zeta.sdk.authentication.identity
 
+import de.gematik.zeta.sdk.authentication.ZetaError
 import io.ktor.client.statement.HttpResponse
 
-/** [pepError] is set when the PEP rejects, [problem] when the authorization server does. */
+/** [zetaError] holds any zeta-error body (PEP or guard; the `zeta-error-origin` header of [response] tells which); [problem] holds a problem+json body from the guard, so both may be set. */
 sealed class ClientManagementException(
     val response: HttpResponse,
     val body: ErrorBody,
     message: String,
 ) : Exception(message) {
     val problem: ProblemDetails? get() = body.problem
-    val pepError: PepError? get() = body.pepError
+    val zetaError: ZetaError? get() = body.zetaError
 }
 
 data class ErrorBody(
     val problem: ProblemDetails? = null,
-    val pepError: PepError? = null,
+    val zetaError: ZetaError? = null,
 )
 
 private fun ErrorBody.reason(): String? =
-    problem?.detail ?: problem?.code?.name ?: pepError?.errorDescription
+    problem?.detail ?: problem?.code?.name ?: zetaError?.errorDescription ?: zetaError?.error
 
 class InvalidClientManagementRequestException(response: HttpResponse, body: ErrorBody) :
     ClientManagementException(response, body, "Invalid client-management request: ${body.reason()}")

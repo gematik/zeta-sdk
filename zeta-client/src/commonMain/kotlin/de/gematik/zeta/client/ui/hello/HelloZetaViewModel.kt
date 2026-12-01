@@ -29,6 +29,7 @@ import com.ensody.reactivestate.ReactiveViewModel
 import de.gematik.zeta.client.data.repository.HelloZetaRepository
 import de.gematik.zeta.client.data.repository.HelloZetaRepositoryImpl
 import de.gematik.zeta.sdk.SdkStatus
+import de.gematik.zeta.sdk.authentication.ZetaError
 import de.gematik.zeta.sdk.authentication.identity.ChangeEmailResponse
 import de.gematik.zeta.sdk.authentication.identity.InvalidClientManagementRequestException
 import de.gematik.zeta.sdk.authentication.identity.ProblemCode
@@ -200,7 +201,9 @@ public class HelloZetaViewModel(
         try {
             repository.verifyEmailChange(code)
         } catch (e: InvalidClientManagementRequestException) {
-            if (e.problem?.code == ProblemCode.INVALID_CODE) _emailOtpPrompt.update { it?.copy(rejected = true) }
+            if (e.zetaError?.error == ZetaError.INVALID_OTP || e.problem?.code == ProblemCode.INVALID_CODE) {
+                _emailOtpPrompt.update { it?.copy(rejected = true) }
+            }
             throw e
         }
         _emailOtpPrompt.update { null }

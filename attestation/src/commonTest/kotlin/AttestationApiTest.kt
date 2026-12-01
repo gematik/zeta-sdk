@@ -32,6 +32,7 @@ import de.gematik.zeta.sdk.attestation.model.ClientStatement
 import de.gematik.zeta.sdk.attestation.model.Platform
 import de.gematik.zeta.sdk.attestation.model.PlatformProductId
 import de.gematik.zeta.sdk.attestation.model.PostureType
+import de.gematik.zeta.sdk.network.http.client.ZetaHttpClientBuilder
 import de.gematik.zeta.sdk.storage.InMemoryStorage
 import de.gematik.zeta.sdk.storage.ResourceScope
 import de.gematik.zeta.sdk.tpm.TpmProvider
@@ -78,7 +79,7 @@ class AttestationApiTest {
         val productId = "demo-product"
         val productVersion = "0.2.0"
         val aud = "https://zeta-test.de/token"
-        val api = AttestationApiImpl(platformDefaultProvider(TpmStorageImpl(InMemoryStorage(), ResourceScope("", emptyList()), clock = SystemZetaClock), isHardwareAttestationSupported = false), { fixedUuid }, clockEpochSeconds = { SystemZetaClock.now().epochSeconds })
+        val api = AttestationApiImpl(platformDefaultProvider(TpmStorageImpl(InMemoryStorage(), ResourceScope("", emptyList()), clock = SystemZetaClock), isHardwareAttestationSupported = false), { fixedUuid }, clockEpochSeconds = { SystemZetaClock.now().epochSeconds }, httpClient = { error("no HTTP call expected") })
         val jwt = api.createClientAssertion(
             productId = productId,
             productVersion = productVersion,
@@ -103,7 +104,7 @@ class AttestationApiTest {
         val productVersion = "0.2.0"
         val aud = "https://zeta-test.de/token"
 
-        val api = AttestationApiImpl(platformDefaultProvider(TpmStorageImpl(InMemoryStorage(), ResourceScope("", emptyList()), clock = SystemZetaClock), isHardwareAttestationSupported = false), { fixedUuid }, clockEpochSeconds = { SystemZetaClock.now().epochSeconds })
+        val api = AttestationApiImpl(platformDefaultProvider(TpmStorageImpl(InMemoryStorage(), ResourceScope("", emptyList()), clock = SystemZetaClock), isHardwareAttestationSupported = false), { fixedUuid }, clockEpochSeconds = { SystemZetaClock.now().epochSeconds }, httpClient = { error("no HTTP call expected") })
         val jwt = api.createClientAssertion(
             productId = productId,
             productVersion = productVersion,
@@ -130,7 +131,7 @@ class AttestationApiTest {
         val productId = "demo_product"
         val productVersion = "0.2.0"
 
-        val api = AttestationApiImpl(platformDefaultProvider(TpmStorageImpl(InMemoryStorage(), ResourceScope("", emptyList()), clock = SystemZetaClock), isHardwareAttestationSupported = false), { fixedUuid }, clockEpochSeconds = { SystemZetaClock.now().epochSeconds })
+        val api = AttestationApiImpl(platformDefaultProvider(TpmStorageImpl(InMemoryStorage(), ResourceScope("", emptyList()), clock = SystemZetaClock), isHardwareAttestationSupported = false), { fixedUuid }, clockEpochSeconds = { SystemZetaClock.now().epochSeconds }, httpClient = { error("no HTTP call expected") })
         val jwt = api.createClientAssertion(
             productId = productId,
             productVersion = productVersion,
@@ -194,6 +195,7 @@ class AttestationApiTest {
         clockEpochSeconds = clock,
         attestationConfig = attestationConfig,
         omitApplePlatformProductIdInSoftwarePosture = omitApplePlatformProductIdInSoftwarePosture,
+        httpClient = { ZetaHttpClientBuilder().build() },
     )
 
     private suspend fun softwarePosture(impl: AttestationApiImpl): JsonObject {

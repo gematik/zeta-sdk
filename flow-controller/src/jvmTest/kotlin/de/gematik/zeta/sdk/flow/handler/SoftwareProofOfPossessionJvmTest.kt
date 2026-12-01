@@ -106,7 +106,7 @@ class SoftwareProofOfPossessionJvmTest {
         }
         val api = ClientRegistrationApiImpl(ZetaHttpClientBuilder().contentNegotiation(true).build(engine))
 
-        assertIs<CapabilityResult.Done>(ClientRegistrationHandler("client", api, tpm).handle(FlowNeed.ClientRegistration, ctx))
+        assertIs<CapabilityResult.Done>(ClientRegistrationHandler("client", api, tpm, platform = "linux", productId = "test", productVersion = "2.0.0").handle(FlowNeed.ClientRegistration, ctx))
 
         val body = Json.parseToJsonElement((engine.requestHistory.last().body as TextContent).text).jsonObject
         val sentNonce = body.getValue("nonce").jsonPrimitive.content

@@ -27,6 +27,7 @@ package de.gematik.zeta.sdk.authentication.identity
 import de.gematik.zeta.sdk.authentication.DpopProvider
 import de.gematik.zeta.sdk.authentication.HttpAuthHeaders
 import de.gematik.zeta.sdk.authentication.ScopedAccessTokenProvider
+import de.gematik.zeta.sdk.authentication.ZetaError
 import de.gematik.zeta.sdk.authentication.identity.models.ClientManagementScopes
 import de.gematik.zeta.sdk.authentication.identity.models.RegisteredClient
 import de.gematik.zeta.sdk.network.http.client.ZetaHttpClient
@@ -168,8 +169,8 @@ class ClientManagementApiClientImpl(
         val bodyText = runCatching { bodyAsText() }.getOrNull()
         val body = when {
             bodyText == null -> ErrorBody()
-            raw.headers[ZETA_ERROR_ORIGIN] == PEP -> ErrorBody(pepError = bodyText.decodeOrNull<PepError>())
-            else -> ErrorBody(problem = bodyText.decodeOrNull<ProblemDetails>())
+            raw.headers[ZETA_ERROR_ORIGIN] == PEP -> ErrorBody(zetaError = ZetaError.decodeOrNull(bodyText))
+            else -> ErrorBody(problem = bodyText.decodeOrNull<ProblemDetails>(), zetaError = ZetaError.decodeOrNull(bodyText))
         }
         return when (status) {
             HttpStatusCode.BadRequest -> InvalidClientManagementRequestException(raw, body)

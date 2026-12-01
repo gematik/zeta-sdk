@@ -240,7 +240,7 @@ public sealed class ZetaClient : IDisposable
        var logVTablePtr = IntPtr.Zero;
        if (cfg.Logger is { } logger)
        {
-          _customLogHandle = new CustomLogHandle(logger, (int)cfg.LogLevel);
+          _customLogHandle = new CustomLogHandle(logger);
           logVTablePtr = _customLogHandle.VTablePtr;
        }
 
@@ -339,6 +339,7 @@ public sealed class ZetaClient : IDisposable
             tpmConfig      = tpm,
             authConfig     = auth,
             logVTable      = logVTablePtr,
+            logLevel       = mem.Struct(NativeLogLevel.From(cfg.LogLevel)),
             proxyConfig    = proxyPtr,
             securityConfig = securityPtr,
             networkConfig  = networkPtr

@@ -25,7 +25,6 @@
 package de.gematik.zeta.client
 
 import android.app.Application
-import android.content.pm.ApplicationInfo
 import de.gematik.zeta.client.config.AndroidConfig
 import de.gematik.zeta.client.config.getConfig
 import de.gematik.zeta.client.notification.ZetaNotifications
@@ -55,13 +54,6 @@ public class ZetaClientApp : Application() {
                 android.util.Log.e(tag(tag), message(), throwable)
             }
         })
-        // Demo app: verbose logging (incl. the FCM pushkey needed to register a
-        // device for test pushes) is enabled only on debuggable builds. A shipped
-        // release build keeps logLevel at ERROR, so the pushkey and push message
-        // content never reach logcat.
-        if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) {
-            Log.initDebugLogger()
-        }
         AndroidConfig.init(this)
         val playIntegrityCloudProjectNumber = getConfig("PLAY_INTEGRITY_CLOUD_PROJECT_NUMBER")?.trim()?.toLongOrNull()
         if (playIntegrityCloudProjectNumber == null) {

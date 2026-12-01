@@ -22,6 +22,7 @@
  * #L%
  */
 
+#include <cctype>
 #include <cstdlib>
 #include <cstdio>
 #include <cstring>
@@ -318,6 +319,20 @@ bool failIfNull(void* ptr, const char* stage) {
     return false;
 }
 
+static ZetaSdk_LogLevel parseLogLevel(const char* raw) {
+    std::string value = raw ? raw : "";
+    value.erase(0, value.find_first_not_of(" \t"));
+    value.erase(value.find_last_not_of(" \t") + 1);
+    for (char& c : value) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    if (value.empty() || value == "info") return ZETA_LOG_LEVEL_INFO;
+    if (value == "debug") return ZETA_LOG_LEVEL_DEBUG;
+    if (value == "warn") return ZETA_LOG_LEVEL_WARN;
+    if (value == "error") return ZETA_LOG_LEVEL_ERROR;
+    if (value == "none") return ZETA_LOG_LEVEL_NONE;
+    fprintf(stderr, "Unknown LOG_LEVEL '%s', using INFO\n", raw);
+    return ZETA_LOG_LEVEL_INFO;
+}
+
 int main() {
     std::cout << "Hello from C++!\n";
     std::cout.flush();
@@ -356,7 +371,7 @@ int main() {
     }
 
     char* productId = "ZETA-Test-Client";
-    char* productVersion = "2.0.8";
+    char* productVersion = "2.0.9";
     char* clientName = "sdk-client";
     char* scopes[] = {"zero:audience"};
 
@@ -398,8 +413,7 @@ int main() {
     // Custom log callback
     ZetaSdk_LogVTable logVTable = {
             nullptr,
-            my_custom_log,
-            ZETA_LOG_LEVEL_DEBUG
+            my_custom_log
     };
 
     char* caPem[] = {
@@ -415,6 +429,8 @@ int main() {
     security.disableServerValidation = disableTlsValidation;
     //security.sslVerbose = false;
 
+    ZetaSdk_LogLevel logLevel = parseLogLevel(std::getenv("LOG_LEVEL"));
+
     ZetaSdk_BuildConfig buildConfig = {
             resource,
             productId,
@@ -423,7 +439,9 @@ int main() {
             &storageConfig, &tpmConfig, &authConfig,
             &logVTable,
             nullptr,
-            &security
+            &security,
+            nullptr,
+            &logLevel
     };
 
     ZetaSdk_Client* zetaSdkClient = (ZetaSdk_Client*)ZetaSdk_buildZetaClient(&buildConfig);

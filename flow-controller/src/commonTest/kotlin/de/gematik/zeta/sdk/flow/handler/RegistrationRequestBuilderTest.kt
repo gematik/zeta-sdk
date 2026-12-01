@@ -48,7 +48,7 @@ class RegistrationRequestBuilderTest {
 
     @Test
     fun software_mobileClient_carriesClientMetadataAndProof() {
-        val req = buildSoftwareRegistrationRequest("Client", jwk, nonce, pop, uris)
+        val req = buildSoftwareRegistrationRequest("Client", jwk, nonce, pop, uris, ProductInfo(platform = "linux", productId = "test", productVersion = "2.0.0"))
         assertIs<ClientRegistrationRequest.Software>(req)
         assertEquals("private_key_jwt", req.metadata.tokenEndpointAuthMethod)
         assertEquals(mobileGrantTypes, req.metadata.grantTypes)
@@ -62,7 +62,7 @@ class RegistrationRequestBuilderTest {
 
     @Test
     fun software_institutionClient_hasNoRedirectUris_andNoAuthorizationCode() {
-        val req = buildSoftwareRegistrationRequest("Client", jwk, nonce, pop, emptyList())
+        val req = buildSoftwareRegistrationRequest("Client", jwk, nonce, pop, emptyList(), ProductInfo(platform = "linux", productId = "test", productVersion = "2.0.0"))
         assertEquals(institutionGrantTypes, req.metadata.grantTypes)
         assertEquals(emptyList<String>(), req.metadata.redirectUris)
     }

@@ -49,6 +49,9 @@ data class ClientMetadata(
 data class SoftwareAttestation(
     /** Nonce from the guard's nonce endpoint. */
     val nonce: String,
+    @SerialName("platform") val platform: String,
+    @SerialName("product_id") val productId: String,
+    @SerialName("product_version") val productVersion: String,
     /** DER SHA256withECDSA signature over 0x04 || X || Y || base64url-decoded nonce (the guard's current form), base64url without padding. */
     @SerialName("signed_hash_puk_client_sig") val signedHashPukClientSig: String,
 ) {

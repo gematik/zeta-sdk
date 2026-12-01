@@ -267,7 +267,7 @@ class FlowOrchestratorTest {
         val api = ClientRegistrationApiImpl(client)
         val tpm = FakeTpmProvider(false)
 
-        return ClientRegistrationHandler("TestClientName", api, tpm)
+        return ClientRegistrationHandler("TestClientName", api, tpm, platform = "linux", productId = "test", productVersion = "2.0.0")
     }
 
     private class FakeTpmProvider(private val hardwareBacked: Boolean) : TpmProvider {
