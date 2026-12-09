@@ -1,7 +1,7 @@
 
 # RELEASE NOTES
 
-## Version: v2.0.9
+## Version: v2.0.10
 
 This version implements the ZETA protocol for the ZETA client SDK.
 
@@ -57,6 +57,25 @@ runtime environments.
 
 - The SDK does not fully handle paths parts in the AS well-known URL. The AS well-known is defined
   as on the root path, so this is WONTFIX.
+
+### Changes in 2.0.10 (from 2.0.9)
+
+#### Breaking changes
+
+-N/A
+
+### Bug fixes
+
+- Fixed client registration against ZETA Guard 1.2.x/1.3.x (HTTP 400 since 2.0.9). `platform`, `product_id` and `product_version` are now sent only if the guard supports API 2.x (`api_versions_supported`).
+
+### Security
+
+- N/A
+
+### Behavioural Changes
+
+- N/A
+
 
 ### Changes in 2.0.9 (from 2.0.8)
 

@@ -176,7 +176,7 @@ public fun newSdk(
         resource = fachdienstUrl,
         BuildConfig(
             "test-proxy",
-            "2.0.9",
+            "2.0.10",
             "sdk-client",
             StorageConfig.Custom(storage),
             object : TpmConfig {},

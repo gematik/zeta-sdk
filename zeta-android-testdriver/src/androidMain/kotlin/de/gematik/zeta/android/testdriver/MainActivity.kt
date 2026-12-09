@@ -130,7 +130,7 @@ public class MainActivity : ComponentActivity() {
             resource = fachdienst,
             config = BuildConfig(
                 clientName = "sdk-client",
-                productVersion = "2.0.9",
+                productVersion = "2.0.10",
                 productId = "ZETA-Test-Client",
                 storageConfig = StorageConfig.Custom(InMemoryStorage()),
                 authConfig = AuthConfig(

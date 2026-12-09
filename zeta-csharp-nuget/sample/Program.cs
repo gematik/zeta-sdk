@@ -35,7 +35,7 @@ var config = new ZetaClientConfig
 {
     Resource       = Env("FACHDIENST_URL"),
     ProductId      = "ZETA-Test-Client",
-    ProductVersion = "2.0.9",
+    ProductVersion = "2.0.10",
     ClientName     = "sdk-client",
     Storage = new ZetaStorageConfig
     {

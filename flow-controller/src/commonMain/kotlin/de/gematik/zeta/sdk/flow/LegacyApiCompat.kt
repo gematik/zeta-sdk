@@ -36,9 +36,12 @@ internal enum class LegacyApiCompat(val major: Int) {
     V1(1) {
         override val omitsApplePlatformProductIdInSoftwarePosture = true
 
-        override fun registrationBody(request: ClientRegistrationRequest): JsonObject = when (request) {
-            is ClientRegistrationRequest.Software -> JsonObject(request.toJson() - V1_SOFTWARE_UNSUPPORTED_FIELDS)
-            else -> request.toJson()
+        override fun registrationBody(request: ClientRegistrationRequest): JsonObject {
+            val body = request.toJson() - V1_UNSUPPORTED_FIELDS
+            return when (request) {
+                is ClientRegistrationRequest.Software -> JsonObject(body - V1_SOFTWARE_UNSUPPORTED_FIELDS)
+                else -> JsonObject(body)
+            }
         }
     },
     ;
@@ -51,6 +54,7 @@ internal enum class LegacyApiCompat(val major: Int) {
 
     companion object {
         private val V1_SOFTWARE_UNSUPPORTED_FIELDS = setOf("nonce", "signed_hash_puk_client_sig", "attestation_type")
+        private val V1_UNSUPPORTED_FIELDS = setOf("platform", "product_id", "product_version")
 
         /**
          * Changes for the server's highest supported version; null if none are needed.
