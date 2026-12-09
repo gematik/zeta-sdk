@@ -71,22 +71,6 @@ class LegacyApiCompatTest {
         assertEquals(LegacyApiCompat.entries.size, LegacyApiCompat.entries.map { it.major }.toSet().size)
 
     @Test
-    fun v1_registrationBody_dropsProofOfPossessionFields() {
-        val request = ClientRegistrationRequest.Software(
-            metadata,
-            SoftwareAttestation(nonce = "nonce", signedHashPukClientSig = "sig", platform = "linux", productId = "test", productVersion = "2.0.0"),
-        )
-
-        val body = LegacyApiCompat.V1.registrationBody(request)
-
-        assertFalse("nonce" in body)
-        assertFalse("signed_hash_puk_client_sig" in body)
-        assertFalse("attestation_type" in body)
-        assertTrue("client_name" in body)
-        assertTrue("jwks" in body)
-    }
-
-    @Test
     fun v1_omitsApplePlatformProductIdInSoftwarePosture() =
         assertTrue(LegacyApiCompat.V1.omitsApplePlatformProductIdInSoftwarePosture)
 
@@ -113,5 +97,33 @@ class LegacyApiCompatTest {
         )
 
         assertEquals(request.toJson(), LegacyApiCompat.V1.registrationBody(request))
+    }
+
+    @Test
+    fun v1_registrationBody_dropsFieldsUnknownToV1() {
+        val request = ClientRegistrationRequest.Software(
+            metadata,
+            SoftwareAttestation(nonce = "nonce", signedHashPukClientSig = "sig", platform = "linux", productId = "test", productVersion = "2.0.0"),
+        )
+
+        val body = LegacyApiCompat.V1.registrationBody(request)
+
+        listOf(
+            "nonce", "signed_hash_puk_client_sig", "attestation_type",
+            "platform", "product_id", "product_version",
+        ).forEach { assertFalse(it in body, "$it must not be sent to 1.x guards") }
+
+        assertTrue("client_name" in body)
+        assertTrue("jwks" in body)
+    }
+
+    @Test
+    fun software_toJson_containsProductMetadata() {
+        val request = ClientRegistrationRequest.Software(
+            metadata,
+            SoftwareAttestation(nonce = "nonce", signedHashPukClientSig = "sig", platform = "linux", productId = "test", productVersion = "2.0.0"),
+        )
+        val json = request.toJson()
+        listOf("platform", "product_id", "product_version").forEach { assertTrue(it in json, "$it expected in full body") }
     }
 }
